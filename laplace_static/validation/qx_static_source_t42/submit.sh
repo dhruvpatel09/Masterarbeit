@@ -2,6 +2,7 @@
 #SBATCH --job-name=qx_t42
 #SBATCH --account=pn29se
 #SBATCH --partition=micro
+#SBATCH --time=01:00:00
 #SBATCH --nodes=8
 #SBATCH --ntasks=64
 #SBATCH --ntasks-per-node=8
