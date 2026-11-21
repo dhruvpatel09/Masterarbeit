@@ -1,0 +1,7 @@
+/build/
+/.build.*/
+/runs/
+/slurm_*.out
+/slurm_*.err
+/__pycache__/
+/.build.lock

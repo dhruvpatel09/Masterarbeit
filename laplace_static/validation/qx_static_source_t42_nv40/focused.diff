@@ -1,0 +1,196 @@
+--- a/scan.c
++++ b/scan.c
+@@ -1,4 +1,4 @@
+-/* Source-time pilot: unchanged contractions, explicit physical endpoints. */
++/* Fixed 40-mode source and sink at the two confirmation radii. */
+ #include <errno.h>
+ #include <limits.h>
+ #include <math.h>
+@@ -72,64 +72,59 @@
+         base[site].xyz[0]=x+16*g->Pos[1];base[site].xyz[1]=y+16*g->Pos[2];base[site].xyz[2]=z+16*g->Pos[3];
+     }
+     int minus[3],plus[3];rank_neighbours(g,minus,plus);
+-    double combined[33][4][4][2]={{{{0}}}};
++    double combined[MATRIX_MAX_R+1][2]={{0}};
+     for(int axis=0;axis<3;axis++) {
+         memcpy(a,base,(size_t)g->lV3*sizeof(*a));
+-        for(int r=1;r<=32;r++) {
++        for(int r=1;r<=MATRIX_MAX_R;r++) {
+             shift_endpoint(a,b,send,recv,g,axis,minus[axis],plus[axis]);endpoint_packet *tmp=a;a=b;b=tmp;
+             verify_shift(base,a,g->lV3,axis,r);
+-            if(!matrix_contains(matrix_radii,4,r))continue;
+-            double sum[4][4][2]={{{0}}},correction[4][4][2]={{{0}}},global[4][4][2];int bad=0;
++            if(!matrix_contains(matrix_radii,MATRIX_NRADII,r))continue;
++            double sum[2]={0},correction[2]={0},global[2];int bad=0;
+             for(long site=0;site<g->lV3;site++) {
+                 qcd_complex_16 values[4][4];
+-                if(packet_mixed_all(&base[site],&a[site],matrix_cutoffs,4,values)){bad=1;continue;}
+-                for(int i=0;i<4;i++)for(int j=0;j<4;j++) {
+-                    if(!isfinite(values[i][j].re)||!isfinite(values[i][j].im))bad=1;
+-                    kahan_add(values[i][j].re,&sum[i][j][0],&correction[i][j][0]);
+-                    kahan_add(values[i][j].im,&sum[i][j][1],&correction[i][j][1]);
+-                }
++                if(packet_mixed_all(&base[site],&a[site],matrix_cutoffs,1,values)){bad=1;continue;}
++                qcd_complex_16 z=values[0][0];
++                if(!isfinite(z.re)||!isfinite(z.im))bad=1;
++                kahan_add(z.re,&sum[0],&correction[0]);
++                kahan_add(z.im,&sum[1],&correction[1]);
+             }
+             fail(bad,"nonfinite mixed correlator");
+             if(!myid&&matrix_contains(matrix_direct_taus,4,tau)) {
+                 for(int sample=0;sample<2;sample++) {
+                     long site=sample?g->lV3-1:0;qcd_complex_16 values[4][4];
+-                    if(packet_mixed_all(&base[site],&a[site],matrix_cutoffs,4,values))MPI_Abort(MPI_COMM_WORLD,1);
+-                    for(int i=0;i<4;i++)for(int j=0;j<4;j++) {
+-                        qcd_complex_16 direct=packet_mixed_direct(&base[site],&a[site],matrix_cutoffs[i],matrix_cutoffs[j]);
+-                        direct_check("MATRIX_DIRECT",tau,r,axis,site,matrix_cutoffs[i],matrix_cutoffs[j],values[i][j],direct);
+-                        if(i==j){active_modes=matrix_cutoffs[i];direct=packet_pair(&base[site],&a[site]);
+-                            direct_check("MATRIX_LEGACY",tau,r,axis,site,matrix_cutoffs[i],matrix_cutoffs[j],values[i][j],direct);}
+-                    }
++                    if(packet_mixed_all(&base[site],&a[site],matrix_cutoffs,1,values))MPI_Abort(MPI_COMM_WORLD,1);
++                    int nv=matrix_cutoffs[0];
++                    qcd_complex_16 direct=packet_mixed_direct(&base[site],&a[site],nv,nv);
++                    direct_check("MATRIX_DIRECT",tau,r,axis,site,nv,nv,values[0][0],direct);
++                    active_modes=nv;
++                    direct=packet_pair(&base[site],&a[site]);
++                    direct_check("MATRIX_LEGACY",tau,r,axis,site,nv,nv,values[0][0],direct);
+                     active_modes=NV;
+                 }
+             }
+-            MPI_Allreduce(sum,global,32,MPI_DOUBLE,MPI_SUM,MPI_COMM_WORLD);
++            MPI_Allreduce(sum,global,2,MPI_DOUBLE,MPI_SUM,MPI_COMM_WORLD);
+             unsigned long long local_count=(unsigned long long)g->lV3,total_count;
+             MPI_Allreduce(&local_count,&total_count,1,MPI_UNSIGNED_LONG_LONG,MPI_SUM,MPI_COMM_WORLD);
+-            fail(total_count!=64ULL*64*64,"source count");bad=0;
+-            for(int i=0;i<4;i++)for(int j=0;j<4;j++) {
+-                if(r==32&&fabs(global[i][j][1]/total_count)>1e-18+1e-10*fabs(global[i][j][0]/total_count))bad=1;
+-                emit(tau,axis,r,matrix_cutoffs[i],matrix_cutoffs[j],global[i][j],total_count);
+-                for(int k=0;k<2;k++)combined[r][i][j][k]+=global[i][j][k];
+-            }
+-            fail(bad,"half-box imaginary cancellation");
++            fail(total_count!=64ULL*64*64,"source count");
++            emit(tau,axis,r,matrix_cutoffs[0],matrix_cutoffs[0],global,total_count);
++            for(int k=0;k<2;k++)combined[r][k]+=global[k];
+             if(matrix_contains(matrix_block_taus,2,tau)&&matrix_contains(matrix_block_radii,MATRIX_NBLOCK_RADII,r)) {
+-                double sums[64][4][4][2];int positions[64][3];
+-                MPI_Gather(sum,32,MPI_DOUBLE,sums,32,MPI_DOUBLE,0,MPI_COMM_WORLD);
++                double sums[64][2];int positions[64][3];
++                MPI_Gather(sum,2,MPI_DOUBLE,sums,2,MPI_DOUBLE,0,MPI_COMM_WORLD);
+                 MPI_Gather(&g->Pos[1],3,MPI_INT,positions,3,MPI_INT,0,MPI_COMM_WORLD);
+-                if(!myid)for(int rank=0;rank<64;rank++)for(int i=0;i<4;i++)for(int j=0;j<4;j++)
++                if(!myid)for(int rank=0;rank<64;rank++)
+                     printf("MATRIX_BLOCK cfg=%d piter=%d t0=%d t1=%d tau=%d R=%d axis=%d Nv_src=%d Nv_sink=%d rank=%d px=%d py=%d pz=%d Nsrc=4096 L_RE=%.17e L_IM=%.17e\n",
+-                        cfg,piter,t0,t0+tau,tau,r,axis,matrix_cutoffs[i],matrix_cutoffs[j],rank,positions[rank][0],positions[rank][1],positions[rank][2],sums[rank][i][j][0]/4096.,sums[rank][i][j][1]/4096.);
++                        cfg,piter,t0,t0+tau,tau,r,axis,matrix_cutoffs[0],matrix_cutoffs[0],rank,positions[rank][0],positions[rank][1],positions[rank][2],sums[rank][0]/4096.,sums[rank][1]/4096.);
+             }
+         }
+         if(tau==0) {
+-            for(int r=33;r<=64;r++){shift_endpoint(a,b,send,recv,g,axis,minus[axis],plus[axis]);endpoint_packet *tmp=a;a=b;b=tmp;}
++            for(int r=MATRIX_MAX_R+1;r<=64;r++){shift_endpoint(a,b,send,recv,g,axis,minus[axis],plus[axis]);endpoint_packet *tmp=a;a=b;b=tmp;}
+             fail(memcmp(base,a,(size_t)g->lV3*sizeof(*base))!=0,"full periodic payload roundtrip");
+             if(!myid)printf("PERIODIC_ROUNDTRIP axis=%d cells=64 status=PASS\n",axis);
+         }
+     }
+-    for(int r=0;r<4;r++)for(int i=0;i<4;i++)for(int j=0;j<4;j++)
+-        emit(tau,-1,matrix_radii[r],matrix_cutoffs[i],matrix_cutoffs[j],combined[matrix_radii[r]][i][j],3ULL*64*64*64);
++    for(int r=0;r<MATRIX_NRADII;r++)
++        emit(tau,-1,matrix_radii[r],matrix_cutoffs[0],matrix_cutoffs[0],combined[matrix_radii[r]],3ULL*64*64*64);
+     free(base);free(a);free(b);free(send);free(recv);
+ }
+
+@@ -138,7 +133,7 @@
+     MPI_Comm_rank(MPI_COMM_WORLD,&myid);MPI_Comm_size(MPI_COMM_WORLD,&numprocs);
+     cfg=read_env_int("QX_CFG",650,100,800);piter=read_env_int("HYP_PITER",10,1,1000);
+     source_t0=read_env_int("QX_T0",0,1,159);
+-    fail(!source_time_scan_allowed(cfg,piter,source_t0),"unsupported pilot source time, configuration or piter");
++    fail(!source_time_scan_allowed(cfg,piter,source_t0),"unsupported source time, configuration or piter");
+     fail(numprocs!=64||cfg%10||(piter!=10&&piter!=40)||solver_getNThread()!=1,"64 ranks, one thread, valid configuration required");
+     int provided;MPI_Query_thread(&provided);fail(provided<MPI_THREAD_FUNNELED,"MPI FUNNELED support");
+     evroot=env_or_default("EVROOT","");fail(!*evroot,"EVROOT is required");
+@@ -163,11 +158,11 @@
+     }
+     fail(bad,"nonfinite HYP field");MPI_Allreduce(local,global,2,MPI_DOUBLE,MPI_MAX,MPI_COMM_WORLD);
+     fail(global[0]<=1e-13||global[1]>1e-13,"temporal HYP isolation");
+-    if(!myid)printf("MATRIX_BEGIN protocol=source_time_v1 cfg=%d piter=%d saved_Nv=100 source_cutoffs=40,60,80,100 sink_cutoffs=40,60,80,100 ranks=64 grid=1x4x4x4 t0=%d t1_max=%d tau_min=0 tau_max=%d radii=4,12,24,32 temporal_bc=open hyp_steps=1 temporal_change=%.17e preserved_change=%.17e\n",cfg,piter,source_t0,source_t0+MATRIX_TMAX,MATRIX_TMAX,global[0],global[1]);
++    if(!myid)printf("MATRIX_BEGIN protocol=source_time_nv40_v1 cfg=%d piter=%d saved_Nv=100 source_cutoffs=40 sink_cutoffs=40 ranks=64 grid=1x4x4x4 t0=%d t1_max=%d tau_min=0 tau_max=%d radii=4,12 temporal_bc=open hyp_steps=1 temporal_change=%.17e preserved_change=%.17e\n",cfg,piter,source_t0,source_t0+MATRIX_TMAX,MATRIX_TMAX,global[0],global[1]);
+     profile_window_su3(&transport,cfg,piter,source_t0,source_t0+MATRIX_TMAX,myid);
+     for(int i=0;i<NV;i++)fail(qcd_initSpinorComponent3d(&source_modes[i],&geo)||qcd_initSpinorComponent3d(&sink_modes[i],&geo),"mode allocation");
+     for(int tau=0;tau<=MATRIX_TMAX;tau++)measure(&transport,tau);
+-    if(!myid)printf("MATRIX_END protocol=source_time_v1 cfg=%d piter=%d t0=%d t1_max=%d records=%d status=%s\n",cfg,piter,source_t0,source_t0+MATRIX_TMAX,records,records==MATRIX_RECORDS?"PASS":"FAIL");
++    if(!myid)printf("MATRIX_END protocol=source_time_nv40_v1 cfg=%d piter=%d t0=%d t1_max=%d records=%d status=%s\n",cfg,piter,source_t0,source_t0+MATRIX_TMAX,records,records==MATRIX_RECORDS?"PASS":"FAIL");
+     fail(!myid&&records!=MATRIX_RECORDS,"matrix record coverage");
+     for(int i=0;i<NV;i++){qcd_destroySpinorComponent3d(&source_modes[i]);qcd_destroySpinorComponent3d(&sink_modes[i]);}
+     qcd_destroyGaugeField(&transport);qcd_destroyGaugeField(&original);qcd_destroyEO(&geo);qcd_destroyGeometry(&geo);
+--- a/check_outputs.py
++++ b/check_outputs.py
+@@ -2,7 +2,7 @@
+ import csv,math
+ from pathlib import Path
+ from parents import legacy
+-from study import PILOT,CUTOFFS,RADII,TAUS,AXES,TIMES,TMAX,SPEC,expected_keys,direct_keys,legacy_keys,block_keys
++from focused_plan import CONFIGS,CUTOFFS,RADII,TAUS,AXES,TIMES,TMAX,SPEC,expected_keys,direct_keys,legacy_keys,block_keys
+
+ rows=legacy.rows
+ near=legacy.near
+@@ -14,7 +14,7 @@
+
+ def audit(path,cfg):
+     text=Path(path).read_text();times=TIMES
+-    if cfg not in PILOT:raise ValueError("Unknown pilot configuration")
++    if cfg not in CONFIGS:raise ValueError("Configuration outside the follow-up")
+     start=rows(text,'QUALITY_START');end=rows(text,'QUALITY_END');modes=rows(text,'MODE');slices=rows(text,'SLICE')
+     if len(start)!=1 or len(end)!=1 or end[0]!=dict(cfg=str(cfg),slices=str(len(times)),status='PASS'):raise ValueError('Incomplete selected-time audit')
+     s=start[0];fields(s,'cfg grid Nv APE FUNNELED smear_seconds')
+@@ -67,14 +67,13 @@
+
+
+ def scan(path,cfg):
+-    spec=SPEC
+-    piter,t0=spec['piter'],spec['t0']
+-    if cfg not in PILOT or spec!=SPEC:raise ValueError('Unplanned native scan')
++    piter,t0=SPEC['piter'],SPEC['t0']
++    if cfg not in CONFIGS:raise ValueError('Unplanned native scan')
+     text=Path(path).read_text();begin=rows(text,'MATRIX_BEGIN');end=rows(text,'MATRIX_END')
+-    expected=expected_keys();header=dict(protocol='source_time_v1',cfg=str(cfg),piter=str(piter),saved_Nv='100',
+-        source_cutoffs='40,60,80,100',sink_cutoffs='40,60,80,100',ranks='64',grid='1x4x4x4',t0=str(t0),t1_max=str(t0+TMAX),
+-        tau_min='0',tau_max=str(TMAX),radii='4,12,24,32',temporal_bc='open',hyp_steps='1')
+-    ending=dict(protocol='source_time_v1',cfg=str(cfg),piter=str(piter),t0=str(t0),t1_max=str(t0+TMAX),records=str(len(expected)),status='PASS')
++    expected=expected_keys();header=dict(protocol='source_time_nv40_v1',cfg=str(cfg),piter=str(piter),saved_Nv='100',
++        source_cutoffs='40',sink_cutoffs='40',ranks='64',grid='1x4x4x4',t0=str(t0),t1_max=str(t0+TMAX),
++        tau_min='0',tau_max=str(TMAX),radii='4,12',temporal_bc='open',hyp_steps='1')
++    ending=dict(protocol='source_time_nv40_v1',cfg=str(cfg),piter=str(piter),t0=str(t0),t1_max=str(t0+TMAX),records=str(len(expected)),status='PASS')
+     if len(begin)!=1 or len(end)!=1 or end[0]!=ending:raise ValueError('Incomplete source-time matrix scan')
+     fields(begin[0],' '.join(header)+' temporal_change preserved_change')
+     if any(begin[0][k]!=v for k,v in header.items()):raise ValueError('Wrong source-time scan geometry')
+@@ -98,12 +97,15 @@
+     for (s,k,t,r,a),row in lookup.items():
+         if a==-1:
+             for field in ('L_RE','L_IM'):near(float(row[field]),math.fsum(float(lookup[s,k,t,r,q][field]) for q in (0,1,2))/3)
+-        if r==32 and abs(float(row['L_IM']))>1e-18+1e-10*abs(float(row['L_RE'])):raise ValueError('Half-box imaginary cancellation failed')
+     gram=[]
+     for r in RADII:
+         for a in AXES:
+-            matrix=[[complex(float(lookup[s,k,0,r,a]['L_RE']),float(lookup[s,k,0,r,a]['L_IM'])) for k in CUTOFFS] for s in CUTOFFS]
+-            gram.append(legacy.equal_time_matrix(matrix))
++            row=lookup[40,40,0,r,a]
++            value=complex(float(row['L_RE']),float(row['L_IM']))
++            defect=2*abs(value.imag)
++            if value.real<=0 or defect>1e-20+1e-10*abs(value):
++                raise ValueError('Invalid equal-time 40-mode diagonal')
++            gram.append((value.real,defect/abs(value)))
+     for prefix,expected_direct in (('MATRIX_DIRECT',direct_keys()),('MATRIX_LEGACY',legacy_keys())):
+         for row in rows(text,prefix):
+             fields(row,'cfg piter t0 t1 tau R axis rank site Nv_src Nv_sink fast_re fast_im direct_re direct_im abs_error tolerance status')
+@@ -124,9 +126,9 @@
+     for key,group in grouped.items():
+         if len(group)!=64 or {int(r['rank']) for r in group}!=set(range(64)) or {tuple(int(r[k]) for k in ('px','py','pz')) for r in group}!={(x,y,z) for x in range(4) for y in range(4) for z in range(4)}:raise ValueError('Duplicate/missing rank coordinates')
+         for field in ('L_RE','L_IM'):near(math.fsum(float(r[field]) for r in group)/64,float(lookup[key][field]))
+-    return values,blocks,dict(configuration=cfg,label=spec['label'],piter=piter,t0=t0,rows=len(values),rank_block_rows=len(blocks),
++    return values,blocks,dict(configuration=cfg,label=SPEC['label'],piter=piter,t0=t0,rows=len(values),rank_block_rows=len(blocks),
+         direct_tests=len(direct_keys()),
+         legacy_tests=len(legacy_keys()),equal_time_gram_checks=len(gram),periodic_roundtrips=3,endpoint_loads=len(loaded),
+-        maximum_equal_time_relative_hermitian_defect=max(r['relative_hermitian_defect'] for r in gram),
+-        minimum_equal_time_relative_pivot=min(r['minimum_relative_pivot'] for r in gram),
++        maximum_equal_time_relative_hermitian_defect=max(defect for _,defect in gram),
++        minimum_equal_time_real=min(real for real,_ in gram),
+         unit_max=float(central['unit_max']),det_max=float(central['det_max']))
