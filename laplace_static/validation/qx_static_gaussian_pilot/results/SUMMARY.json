@@ -1,0 +1,93 @@
+{
+  "configuration": 650,
+  "source_t_over_a": 90,
+  "tau_over_a": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32
+  ],
+  "radii_over_a": [
+    4,
+    12,
+    24,
+    32
+  ],
+  "axes": [
+    0,
+    1,
+    2,
+    -1
+  ],
+  "cutoffs": [
+    40,
+    100
+  ],
+  "mu": 0.01,
+  "widths": [
+    0.004,
+    0.007,
+    0.01,
+    0.04
+  ],
+  "piter": 10,
+  "observable": "ordered complex source/sink matrix",
+  "audit": {
+    "configuration": 650,
+    "slices": 33,
+    "modes": 3300,
+    "maximum_relative_residual": 7.99447434732973e-12,
+    "saved_eigenvalue_order_checked": true
+  },
+  "checks": {
+    "rows": 17952,
+    "gaussian_rows": 16896,
+    "flat_controls": 1056,
+    "max_flat_complex_difference": 0.0,
+    "checked_mode_pair_sums": 3264,
+    "normalized_equal_time_gram_checks": 32,
+    "minimum_relative_gram_pivot": 0.0012171068225504955
+  },
+  "job_id": "6224056",
+  "attempt": "job_6224056_iii68e_z",
+  "build_sha256": "ee405b699c0590b14c16440ebe38fe3096ba33ecec92310812c2c510f09c362a",
+  "eigenvalue_sha256": "e79a955f1814cea803328d57eaeb1525c46b12e9bd5de885c69c2358c8951413",
+  "input_and_log_sha256": {
+    "scan.out": "26f386d7680d8167e9742c8f2d5cbfad42a35b7fad1d787deefc27c9726fa82e",
+    "scan.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "eigenvalues.txt": "fd00013d148b0220708f2668433a43cf75727b29bcf286c2d7daaea99703037c",
+    "inputs.json": "abc2756b593b311198ab3910abe518e271731c07f65c5f70218d3872551ba84d",
+    "audit.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "audit.out": "73bf591139d254a24195a5f6eed9950436deeedc1f2c3e509569f24a204c3e63"
+  },
+  "csv_sha256": "a94fb09294b0f64f9cba53c52a50d5b7f89ef74ec8630b72a7546ee012312afd"
+}
