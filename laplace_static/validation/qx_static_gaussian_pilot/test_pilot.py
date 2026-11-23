@@ -2,6 +2,7 @@
 """Local tests for the weighted kernel, published audit and scan validation."""
 import contextlib
 import io
+import json
 import math
 import os
 from pathlib import Path
@@ -12,8 +13,9 @@ from unittest import mock
 
 import checks
 import pilot
-from inputs import (AXES, CASE, CFG, CUTS, HERE, PROFILES, RADII, REFERENCE, T0, TAUS,
-                    archived_values, flat_references, generate, legacy, study, write_table)
+from inputs import (AXES, CASE, CFG, CONFIGURATIONS, CUTS, HERE, PROFILES, RADII, REFERENCE, T0, TAUS,
+                    archived_values, central_text, eigenvalues, flat_references, generate, legacy, physical,
+                    study, write_table)
 
 
 class PilotTests(unittest.TestCase):
@@ -66,6 +68,15 @@ class PilotTests(unittest.TestCase):
         table.write_text(table.read_text().replace("650 91 0 ","650 90 0 ",1))
         with (self.out/"bad-table.err").open("w") as err:
             self.assertNotEqual(subprocess.run([str(measurement),str(table)],stderr=err,stdout=err).returncode,0)
+        for cfg in (170,640):
+            audit = self.out / ("audit-%d" % cfg)
+            audit.write_text(central_text(cfg,"audit.out"))
+            wt = self.out / ("weights-%d" % cfg)
+            self.assertEqual(write_table(audit,wt,cfg)["modes"],3300)
+            result = subprocess.check_output([str(measurement),str(wt),str(cfg)],universal_newlines=True)
+            self.assertEqual({row["cfg"] for row in legacy.rows(result,"PROFILE")},{str(cfg)})
+            with (self.out/"wrong-config.err").open("w") as err:
+                self.assertNotEqual(subprocess.run([str(measurement),str(wt),"650"],stderr=err,stdout=err).returncode,0)
 
     def test_live_audit_and_physical_slice_table(self):
         rows = []
@@ -90,18 +101,20 @@ class PilotTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             write_table(audit,self.out/"rejected-fixture")
 
-    def fixture(self):
+    def fixture(self,cfg=CFG):
         # Only an ingestion fixture. Relabel the archived four-hard-cutoff matrix
         # as four profiles to exercise complete native text and axis reductions.
-        begin = next(ln for ln in self.old_scan.splitlines() if ln.startswith("MATRIX_BEGIN"))
+        scan = self.old_scan if cfg == CFG else central_text(cfg,"p10.out")
+        begin = next(ln for ln in scan.splitlines() if ln.startswith("MATRIX_BEGIN"))
         numerical = begin[begin.index("temporal_change="):]
-        lines = ["PROFILE_BEGIN cfg=650 piter=10 saved_Nv=100 cutoffs=40,100 mu=0.010 sigma=0.004,0.007,0.010,0.040 "
-                 "ranks=64 grid=1x4x4x4 t0=90 tau_min=0 tau_max=32 radii=4,12,24,32 temporal_bc=open hyp_steps=1 "+numerical]
-        lines.extend(ln for ln in self.old_scan.splitlines() if ln.startswith(("SU3_","PERIODIC_ROUNDTRIP ")))
+        lines = [("PROFILE_BEGIN cfg=%d piter=10 saved_Nv=100 cutoffs=40,100 mu=0.010 sigma=0.004,0.007,0.010,0.040 "
+                  "ranks=64 grid=1x4x4x4 t0=90 tau_min=0 tau_max=32 radii=4,12,24,32 temporal_bc=open hyp_steps=1 " % cfg)+numerical]
+        lines.extend(ln for ln in scan.splitlines() if ln.startswith(("SU3_","PERIODIC_ROUNDTRIP ")))
         slots = dict(zip((40,60,80,100),PROFILES))
-        for row in legacy.rows(self.old_scan,"MATRIX_RT"):
+        for row in legacy.rows(scan,"MATRIX_RT"):
             s,k = int(row["Nv_src"]),int(row["Nv_sink"])
-            prefix = "PROFILE cfg=650 t0=90 t1={t1} tau={tau} R={R} axis={axis} ".format(**row)
+            row.setdefault("t1",str(T0+int(row["tau"])))
+            prefix = "PROFILE cfg={cfg} t0=90 t1={t1} tau={tau} R={R} axis={axis} ".format(**row)
             suffix = " Nsrc={Nsrc} re={L_RE} im={L_IM}".format(**row)
             for c in CUTS:
                 lines.append(prefix+"Nv=%d src=%s sink=%s"%(c,slots[s],slots[k])+suffix)
@@ -110,7 +123,7 @@ class PilotTests(unittest.TestCase):
         for t,r,a,i in sorted(checks.DIRECT):
             lines.append("PROFILE_DIRECT tau=%d R=%d axis=%d site=%d entries=34 max_error_over_tolerance=0"%
                          (t,r,a,i))
-        lines.append("PROFILE_END cfg=650 piter=10 records=17952 status=PASS")
+        lines.append("PROFILE_END cfg=%d piter=10 records=17952 status=PASS" % cfg)
         return lines
 
     def test_complete_and_corrupt_collections(self):
@@ -154,7 +167,7 @@ class PilotTests(unittest.TestCase):
             dest = root/"results"
             ctx.enter_context(contextlib.redirect_stdout(io.StringIO()))
             ctx.enter_context(mock.patch.dict(os.environ,SLURM_JOB_ID="123",SLURM_NTASKS="64",SLURM_JOB_NUM_NODES="8"))
-            for key,val in dict(BUILD=build,HERE=root,RUNS=root/"runs",RESULTS=dest,physical=lambda:inputs).items():
+            for key,val in dict(BUILD=build,HERE=root,RUNS=root/"runs",RESULTS=dest,physical=lambda cfg:inputs).items():
                 ctx.enter_context(mock.patch.object(pilot,key,val))
             with mock.patch.object(pilot,"launch",side_effect=RuntimeError("fixture interruption")):
                 with self.assertRaises(RuntimeError):
@@ -168,6 +181,11 @@ class PilotTests(unittest.TestCase):
             self.assertEqual(report["checks"]["flat_controls"],1056)
             self.assertEqual(report["audit"]["modes"],3300)
             pilot.report()
+            del report["reference_job"]
+            study.write(dest/"SUMMARY.json",report)
+            with mock.patch.object(pilot,"BUILD",root/"missing"), mock.patch.object(pilot,"launch") as runner:
+                pilot.run()
+                runner.assert_not_called()
             with (dest/"correlators.csv").open("a") as stream:
                 stream.write("damaged\n")
             with self.assertRaises(ValueError):
@@ -181,6 +199,102 @@ class PilotTests(unittest.TestCase):
             self.assertIn("Awaiting",std.getvalue())
             self.assertIn("48.731366%",std.getvalue())
         self.assertEqual(len(flat_references()), len(TAUS)*len(RADII)*len(AXES)*len(CUTS))
+
+    def test_central_reference_and_input_paths(self):
+        self.assertEqual(eigenvalues(central_text(650,"audit.out")), self.spectrum)
+        original = {}
+        for row in legacy.rows(self.old_scan,"MATRIX_RT"):
+            if row["Nv_src"] == row["Nv_sink"] and int(row["Nv_src"]) in CUTS:
+                key = tuple(int(row[k]) for k in ("tau","R","axis","Nv_src"))
+                original[key] = complex(float(row["L_RE"]),float(row["L_IM"]))
+        self.assertEqual(flat_references(650),original)
+        for cfg in CONFIGURATIONS:
+            record = json.loads(central_text(cfg,"CASE.json"))["input"]
+            eig = Path(record["eigenvalues"])
+            paths = [Path(row["path"]) for row in record["vectors"]]
+            if cfg == 640:
+                self.assertIn("assembled",paths[0].parts)
+            actual_digest = study.digest
+            def digest(path):
+                return record["eigenvalue_sha256"] if path == eig else actual_digest(path)
+            sizes = {Path(item["path"]):item["size"] for item in [record["gauge"]]+record["vectors"]}
+            sizes[eig] = 1
+            def fingerprint(path):
+                return {"path":str(path),"bytes":sizes[path]}
+            with mock.patch.dict(os.environ,QX_ROOT=str(Path(record["gauge"]["path"]).parent)), \
+                 mock.patch.object(study,"digest",side_effect=digest),mock.patch("os.access",return_value=True), \
+                 mock.patch.object(study.inventory,"fingerprint",side_effect=fingerprint):
+                info = physical(cfg)
+                sizes[paths[0]] -= 1
+                with self.assertRaisesRegex(ValueError,"byte count"):
+                    physical(cfg)
+            self.assertEqual(info["configuration"],cfg)
+            self.assertEqual(info["eigenvalues"]["path"],str(eig))
+            self.assertEqual([Path(v["path"]) for v in info["vectors"]],paths)
+            self.assertEqual([p.name for p in paths],["qX_p2n%d_evec_t%d.h5" % (cfg,T0+t) for t in TAUS])
+
+    def test_two_repeats_publish_separately(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as ctx:
+            root = Path(tmp)
+            build = root/"build_central"
+            build.mkdir()
+            (build/"binary").write_text("fixture")
+            (build/"manifest.sha256").write_text(study.digest(build/"binary")+"  binary\n")
+            for k,v in dict(BUILD=build,HERE=root,RUNS=root/"runs",RESULTS=root/"results").items():
+                ctx.enter_context(mock.patch.object(pilot,k,v))
+            ctx.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            ctx.enter_context(mock.patch.dict(os.environ,SLURM_JOB_ID="123",SLURM_NTASKS="64",SLURM_JOB_NUM_NODES="8"))
+            for cfg in (170,640):
+                scan = "\n".join(self.fixture(cfg))
+                audit = central_text(cfg,"audit.out")
+                inp = dict(gauge={"path":"/data/qX_p2n%d" % cfg},eigenvalues={"path":"/data/values"},
+                           vector_root="/data/vectors",eigenvalue_sha256="test")
+                def launch(name,args,env,case):
+                    self.assertEqual(env["QX_CFG"],str(cfg))
+                    if name == "audit":
+                        self.assertEqual(args[0],str(cfg))
+                    else:
+                        self.assertEqual(Path(args[0]).read_text().split()[0],str(cfg))
+                    (case/(name+".out")).write_text(audit if name=="audit" else scan)
+                    (case/(name+".err")).write_text("")
+                with mock.patch.object(pilot,"physical",return_value=inp), \
+                     mock.patch.object(pilot,"launch",side_effect=launch) as runner:
+                    pilot.run(cfg)
+                    pilot.run(cfg)
+                    self.assertEqual(runner.call_count,2)
+                receipt = pilot.checked_results(cfg)
+                self.assertEqual(receipt["checks"]["flat_controls"],1056)
+                self.assertEqual(receipt["checks"]["rows"],17952)
+                self.assertEqual(receipt["configuration"],cfg)
+            self.assertFalse(pilot.result_dir(650).exists())
+            self.assertNotEqual(pilot.result_dir(170),pilot.result_dir(640))
+            with self.assertRaises(ValueError):
+                checks.validate(next((root/"runs/n170").glob("job_*/scan.out")),640)
+
+    def test_signed_pairs_and_metric_omissions(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("NumPy needed for the comparison report")
+        import compare
+        expected = {170: ((17,"26"),(10,"14")), 640: ((21,"25"),(8,"12")),
+                    650: ((22,"31"),(16,"25"))}
+        for cfg in CONFIGURATIONS:
+            refs = flat_references(cfg)
+            entries = {(r,n,t,"flat","flat"):z for (t,r,a,n),z in refs.items() if a == -1}
+            for n,counts in zip(CUTS,expected[cfg]):
+                pairs, first, p16, p32 = compare.signed_diagonal(entries,24,n,"flat")
+                self.assertEqual((pairs,first),counts)
+                self.assertAlmostEqual(p16,100*refs[16,24,-1,n].real/refs[0,24,-1,n].real)
+                self.assertAlmostEqual(p32,100*refs[32,24,-1,n].real/refs[0,24,-1,n].real)
+        mat = np.diag([4.,9.,1.,16.]).astype(complex)
+        mat[0,1], mat[1,0] = 4.8j, -4.8j
+        data = {(24,40,0,s,k):mat[i,j] for i,s in enumerate(PROFILES) for j,k in enumerate(PROFILES)}
+        metric = compare.normalized_metric(data,24,40)
+        self.assertAlmostEqual(compare.condition(metric),9.)
+        for i,cond in enumerate([1.,1.,9.,9.]):
+            keep = [j for j in range(4) if i != j]
+            self.assertAlmostEqual(compare.condition(metric[np.ix_(keep,keep)]),cond)
 
 
 if __name__=="__main__":

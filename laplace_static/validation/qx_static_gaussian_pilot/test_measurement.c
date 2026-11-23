@@ -29,7 +29,8 @@ static void kahan_add(double x,double *sum,double *correction)
 
 int main(int argc,char **argv)
 {
-    assert(argc==2);
+    assert(argc==2 || argc==3);
+    if (argc==3) cfg=atoi(argv[2]);
     load_weights(argv[1]);
     endpoint_packet x={0};
     for (int d=0;d<3;++d) x.p[d][d].re=1.;

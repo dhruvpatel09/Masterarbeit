@@ -1,10 +1,11 @@
-"""Reuse the central n650 source-time audit, hard diagonals and MPI implementation."""
+"""Inputs, audited spectra and flat controls for the three central qX configurations."""
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import zipfile
 
 HERE = Path(__file__).resolve().parent
 previous_path = sys.path[:]
@@ -16,6 +17,7 @@ finally:
     sys.path[:] = previous_path
 
 CFG = 650
+CONFIGURATIONS = (170, 640, 650)
 T0 = 90
 TAUS = range(33)
 RADII = (4, 12, 24, 32)
@@ -26,6 +28,19 @@ WIDTHS = (.004, .007, .010, .040)
 MU = .010
 CASE = study.PREFIX + "campaigns/pilot/case_002/attempt_0001/"
 REFERENCE = CASE + "reference90_p10.out"
+MATRIX_PILOT = HERE.parents[1] / "analysis/qx_static_matrix_pilot"
+
+
+def central_text(cfg, filename):
+    """Read the original source-90 matrix pilot for this configuration."""
+    index = CONFIGURATIONS.index(cfg)
+    source = study.read(MATRIX_PILOT / "inputs/SOURCES.json")["review_archive"]
+    path = MATRIX_PILOT / source["path"]
+    if study.digest(path) != source["sha256"]:
+        raise ValueError("Original central matrix archive checksum mismatch")
+    prefix = "laplace_static/validation/qx_static_matrix/campaigns/pilot/case_%03d/attempt_0001/" % index
+    with zipfile.ZipFile(str(path)) as archive:
+        return archive.read(prefix + filename).decode()
 
 
 def generate(directory):
@@ -44,40 +59,40 @@ def generate(directory):
                    cwd=str(directory), check=True)
 
 
-def physical():
-    with study.open_previous() as archive:
-        case = json.loads(archive.read(CASE + "CASE.json").decode())
-    if case["configuration"] != CFG or case["input"]["configuration"] != CFG:
+def physical(cfg=CFG):
+    case = json.loads(central_text(cfg, "CASE.json"))
+    if case["configuration"] != cfg or case["input"]["configuration"] != cfg:
         raise ValueError("Wrong archived case")
     recorded = case["input"]
-    gauge = Path(os.environ.get("QX_ROOT", Path(recorded["gauge"]["path"]).parent)) / ("qX_p2n%d" % CFG)
-    eig = Path(recorded["eigenvalues"]["path"])
-    if study.digest(eig) != recorded["eigenvalues"]["sha256"]:
-        raise ValueError("n650 eigenvalue file differs from the published audit")
-    vectors = {v["time"]: Path(v["path"]) for v in recorded["vectors"]}
-    vecdir = vectors[T0].parent
-    files = []
-    for tau in TAUS:
-        t = T0+tau
-        if vectors[t] != vecdir / ("qX_p2n%d_evec_t%d.h5" % (CFG,t)):
-            raise ValueError("Inconsistent saved eigenvector inventory")
-        files.append(study.inventory.fingerprint(vectors[t]))
-    return dict(configuration=CFG, gauge=study.inventory.fingerprint(gauge),
-                eigenvalues=study.inventory.fingerprint(eig), eigenvalue_sha256=recorded["eigenvalues"]["sha256"],
-                vector_root=str(vecdir), vectors=files)
+    gauge = Path(os.environ.get("QX_ROOT", Path(recorded["gauge"]["path"]).parent)) / ("qX_p2n%d" % cfg)
+    eig = Path(recorded["eigenvalues"])
+    if study.digest(eig) != recorded["eigenvalue_sha256"]:
+        raise ValueError("n%d eigenvalue file differs from its published audit" % cfg)
+    vecdir = Path(recorded["eigenvectors"])
+    vectors = [vecdir / ("qX_p2n%d_evec_t%d.h5" % (cfg, T0+tau)) for tau in TAUS]
+    if vectors != [Path(v["path"]) for v in recorded["vectors"]]:
+        raise ValueError("Inconsistent saved eigenvector inventory")
+    gauge_info = study.inventory.fingerprint(gauge)
+    vector_info = [study.inventory.fingerprint(v) for v in vectors]
+    for info, original in zip([gauge_info] + vector_info, [recorded["gauge"]] + recorded["vectors"]):
+        if info["bytes"] != original["size"] or not os.access(info["path"], os.R_OK):
+            raise ValueError("Unreadable input or unexpected byte count: " + info["path"])
+    return dict(configuration=cfg, gauge=gauge_info,
+                eigenvalues=study.inventory.fingerprint(eig), eigenvalue_sha256=recorded["eigenvalue_sha256"],
+                vector_root=str(vecdir), vectors=vector_info)
 
 
-def eigenvalues(text):
+def eigenvalues(text, cfg=CFG):
     values = {}
     for row in legacy.rows(text, "MODE"):
         t, i = int(row["t"]), int(row["i"])
         if t-T0 not in TAUS:
             continue
-        if int(row["cfg"]) != CFG or (t,i) in values:
-            raise ValueError("Incorrect or duplicate mode in n650 weight table")
+        if int(row["cfg"]) != cfg or (t,i) in values:
+            raise ValueError("Incorrect or duplicate mode in n%d weight table" % cfg)
         values[t,i] = float(row["lambda"])
     if set(values) != {(T0+tau,i) for tau in TAUS for i in range(100)}:
-        raise ValueError("Incomplete n650 weight table")
+        raise ValueError("Incomplete n%d weight table" % cfg)
     return values
 
 
@@ -85,21 +100,19 @@ def archived_values(archive):
     return eigenvalues(archive.read(CASE + "audit97.out").decode())
 
 
-def write_table(audit, table):
-    summary = legacy.audit(audit, CFG)
-    values = eigenvalues(audit.read_text())
-    with study.open_previous() as archive:
-        if values != archived_values(archive):
-            raise ValueError("Fresh n650 spectrum differs from the published central audit")
+def write_table(audit, table, cfg=CFG):
+    summary = legacy.audit(audit, cfg)
+    values = eigenvalues(audit.read_text(), cfg)
+    if values != eigenvalues(central_text(cfg, "audit.out"), cfg):
+        raise ValueError("Fresh n%d spectrum differs from its published central audit" % cfg)
     with table.open("x") as stream:
         for (t,i), value in sorted(values.items()):
-            stream.write("%d %d %d %.17g\n" % (CFG,t,i,value))
+            stream.write("%d %d %d %.17g\n" % (cfg,t,i,value))
     return summary
 
 
-def flat_references():
-    with study.open_previous() as archive:
-        text = archive.read(REFERENCE).decode()
+def flat_references(cfg=CFG):
+    text = central_text(cfg, "p10.out")
     refs = {}
     for row in legacy.rows(text, "MATRIX_RT"):
         cut = int(row["Nv_src"])
@@ -107,10 +120,10 @@ def flat_references():
             continue
         tau,r,axis = (int(row[k]) for k in ("tau","R","axis"))
         key = (tau,r,axis,cut)
-        if (int(row["cfg"]) != CFG or int(row["t0"]) != T0 or int(row["t1"]) != T0+tau
+        if (int(row["cfg"]) != cfg or int(row["t0"]) != T0
                 or row["piter"] != "10" or row["scheme"] != "fixed" or key in refs
                 or int(row["Nsrc"]) != 64**3 * (3 if axis == -1 else 1)):
-            raise ValueError("Incorrect archived n650 flat control")
+            raise ValueError("Incorrect archived n%d flat control" % cfg)
         refs[key] = complex(float(row["L_RE"]), float(row["L_IM"]))
     if set(refs) != {(t,r,a,c) for t in TAUS for r in RADII for a in AXES for c in CUTS}:
         raise ValueError("Incomplete archived flat controls")

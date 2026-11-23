@@ -108,7 +108,7 @@
      MPI_Comm_rank(MPI_COMM_WORLD,&myid);MPI_Comm_size(MPI_COMM_WORLD,&numprocs);
      cfg=read_env_int("QX_CFG",650,100,800);piter=read_env_int("HYP_PITER",10,1,1000);
      fail(numprocs!=64||cfg%10||(piter!=10&&piter!=40)||solver_getNThread()!=1,"64 ranks, one thread, valid configuration required");
-+    fail(argc!=2 || cfg!=650 || piter!=10, "expected n650, piter 10 and one eigenvalue table");
++    fail(argc!=2 || (cfg!=170 && cfg!=640 && cfg!=650) || piter!=10, "expected central pilot configuration, piter 10 and one eigenvalue table");
 +    load_weights(argv[1]);
      int provided;MPI_Query_thread(&provided);fail(provided<MPI_THREAD_FUNNELED,"MPI FUNNELED support");
      evroot=env_or_default("EVROOT","");fail(!*evroot,"EVROOT is required");

@@ -9,21 +9,21 @@ KEYS = set(itertools.product(TAUS, RADII, AXES, CUTS, PAIRS))
 DIRECT = set(itertools.product((0,4,16,32), RADII, (0,1,2), (0,4095)))
 
 
-def validate(path):
+def validate(path, cfg=CFG):
     text = path.read_text()
     begin = legacy.rows(text, "PROFILE_BEGIN")
     end = legacy.rows(text, "PROFILE_END")
-    expected = dict(cfg=str(CFG), piter="10", saved_Nv="100", cutoffs="40,100", mu="0.010",
+    expected = dict(cfg=str(cfg), piter="10", saved_Nv="100", cutoffs="40,100", mu="0.010",
                     sigma="0.004,0.007,0.010,0.040", ranks="64", grid="1x4x4x4", t0=str(T0),
                     tau_min="0", tau_max="32", radii="4,12,24,32", temporal_bc="open", hyp_steps="1")
     if len(begin)!=1 or any(begin[0].get(k)!=v for k,v in expected.items()):
         raise ValueError("Incorrect Gaussian scan metadata")
-    if end != [dict(cfg=str(CFG),piter="10",records=str(len(KEYS)),status="PASS")]:
+    if end != [dict(cfg=str(cfg),piter="10",records=str(len(KEYS)),status="PASS")]:
         raise ValueError("Incomplete Gaussian scan")
     change, preserved = (float(begin[0][k]) for k in ("temporal_change","preserved_change"))
     if not math.isfinite(change) or change<=1e-13 or not 0<=preserved<=1e-13:
         raise ValueError("Temporal HYP isolation failed")
-    legacy.projection(text, CFG, 10)
+    legacy.projection(text, cfg, 10)
     periodic = legacy.rows(text, "PERIODIC_ROUNDTRIP")
     if len(periodic)!=3 or {int(i["axis"]) for i in periodic if i["cells"]=="64" and i["status"]=="PASS"}!={0,1,2}:
         raise ValueError("Incomplete periodic translations")
@@ -39,7 +39,7 @@ def validate(path):
         tau,r,axis,cut = (int(row[k]) for k in ("tau","R","axis","Nv"))
         key = (tau, r, axis, cut, (row["src"],row["sink"]))
         z = complex(float(row["re"]),float(row["im"]))
-        if (key in matrices or int(row["cfg"])!=CFG or int(row["t0"])!=T0 or int(row["t1"])!=T0+tau
+        if (key in matrices or int(row["cfg"])!=cfg or int(row["t0"])!=T0 or int(row["t1"])!=T0+tau
                 or int(row["Nsrc"])!=64**3*(3 if axis==-1 else 1)
                 or not all(math.isfinite(x) for x in (z.real,z.imag))):
             raise ValueError("Incorrect source, endpoint, location count or correlator")
@@ -48,7 +48,7 @@ def validate(path):
         matrices[key] = z
     if set(matrices)!=KEYS:
         raise ValueError("Missing or unexpected cutoff, width pair, radius, time or axis")
-    refs = flat_references()
+    refs = flat_references(cfg)
     max_difference = 0.
     pivots = []
     for key,z in matrices.items():

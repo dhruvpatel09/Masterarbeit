@@ -3,8 +3,8 @@ set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
 cd "$root"
-if [[ -d "$here/build" ]]; then
-    (cd "$here/build" && sha256sum --quiet -c manifest.sha256)
+if [[ -d "$here/build_central" ]]; then
+    (cd "$here/build_central" && sha256sum --quiet -c manifest.sha256)
     echo 'Verified existing Gaussian pilot build.'
     exit 0
 fi
@@ -36,5 +36,5 @@ done
 (cd "$temp_build" && sha256sum audit scan *.c *.h *.txt ../{inputs.py,pilot.py,checks.py,measurement.h,gaussian.h,gaussian-scan.diff,build.sh} \
     "$reader/src/DistEigvecsHdf5Reader.c" "$solver/libsolver.a" "$root/qcd/lib/libqcd.a" \
     "$matrix/scan.c" "$projection/su3_window.h" > manifest.sha256)
-mv -T -- "$temp_build" "$here/build"
-echo 'Built the 33-slice audit and central Gaussian pilot.'
+mv -T -- "$temp_build" "$here/build_central"
+echo 'Built the 33-slice audit and Gaussian scanner for n170, n640 and n650.'

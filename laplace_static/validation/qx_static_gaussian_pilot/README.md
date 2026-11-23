@@ -1,7 +1,8 @@
 # Central qX Gaussian matrix pilot
 
-Measure the four-profile matrix on qX_p2n650 at source time 90 and sink times 90 through 122.
-The two mode sums use the first 40 and all 100 saved eigenpairs on the same configuration.
+Measure the four-profile matrix at source time 90 and sink times 90 through 122.
+The original pilot used n650. Two repeats use n170 and the recovered n640.
+Each configuration supplies both the first-40 and the full-100 mode sums.
 Use spatial separations 4, 12, 24 and 32, all three positive lattice axes and their average.
 The archived flat diagonals at these distances provide a pointwise regression test.
 
@@ -13,29 +14,38 @@ One weight at each endpoint gives the product g_source(lambda_i) g_sink(lambda_j
 The columns `src` and `sink` name the ordered operators. The `flat,flat` row applies unit weight to the same retained modes.
 Every measured complex entry, including both off-diagonal orientations, is recorded as computed.
 
-The job audits all 3,300 eigenpairs on the 33 slices, compares the eigenvalues to the published n650 audit,
+Each job audits all 3,300 eigenpairs on the 33 slices, compares the eigenvalues to the published audit for that configuration,
 and uses the existing open-time temporal HYP transport at projection iteration 10.
 It computes both cutoffs in a single pass over the modes and checks site samples against independent double sums.
 The collector checks each archived flat diagonal on every axis and average, the three periodic translations,
 the half-box imaginary parts, temporal link diagnostics, and equal-time Hermiticity and positivity
 within numerical tolerances. At positive separations the raw matrices retain their full complex values.
 
-Run the pilot from the repository root on SuperMUC.
+Run the two repeats from the repository root on SuperMUC.
 
 ```bash
 p=laplace_static/validation/qx_static_gaussian_pilot
 python3 "$p/test_pilot.py" -v
-python3 "$p/pilot.py" spectrum
-python3 "$p/pilot.py" inputs
+python3 "$p/pilot.py" inputs --cfg 170
+python3 "$p/pilot.py" inputs --cfg 640
 bash "$p/build.sh"
-sbatch --parsable "$p/submit.sh"
+sbatch --parsable --array=0-1%2 "$p/submit.sh"
 ```
 
-The single eight-node job publishes its checked results in `results/`.
-It writes a 17,952-row CSV with 16,896 Gaussian entries and 1,056 flat controls.
-Native logs, input fingerprints and the audited eigenvalue table stay under `runs/`.
-A failed attempt leaves its diagnostics there. A retry reuses a completed result from the same build.
-Run `python3 "$p/pilot.py" report` for the validated counts. With NumPy the report also gives
-the spectrum and condition number of each axis-averaged, diagonal-normalized equal-time Gaussian matrix.
-One configuration tests the implementation and metric. Ensemble uncertainties, effective energies,
-and the choice of a potential fit window require additional configurations.
+Array index 0 measures n170 and index 1 measures n640. Each uses eight nodes and writes its checked
+`SUMMARY.json` and `correlators.csv` under `repeats/n170/` or `repeats/n640/`. The completed
+n650 measurement is in `results/`. An ordinary single-job submission runs the n650 entry point.
+The shared executable is in `build_central/`. Each job has a separate lock and attempt directory
+under `runs/`. A retry validates an existing result before reusing it.
+Each CSV contains 16,896 ordered Gaussian entries and 1,056 flat controls.
+Job 5961383 in `laplace_static/analysis/qx_static_matrix_pilot/inputs/` supplies the central audit,
+the saved-mode paths and the per-axis and axis-averaged flat controls for each configuration.
+On n650 its 3,300 eigenvalues and 1,056 flat controls match the archived source-time replay used
+for the original Gaussian run.
+
+Run `python3 "$p/pilot.py" report --cfg 170` or substitute 640 or 650 to inspect an individual result.
+With NumPy the report includes the spectrum and condition number of each normalized equal-time matrix.
+Once all three are present, `python3 "$p/compare.py"` also compares single-width omissions and counts
+adjacent positive real diagonal entries starting at times 8 through 31. Its endpoint percentages use
+each diagonal's own equal-time value. Single-configuration signs and metric spectra guide comparisons
+of bases. Energy estimates and fit windows require ensemble correlators and uncertainties.
