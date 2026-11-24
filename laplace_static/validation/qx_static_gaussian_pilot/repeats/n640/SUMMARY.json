@@ -1,0 +1,94 @@
+{
+  "configuration": 640,
+  "reference_job": 5961383,
+  "source_t_over_a": 90,
+  "tau_over_a": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32
+  ],
+  "radii_over_a": [
+    4,
+    12,
+    24,
+    32
+  ],
+  "axes": [
+    0,
+    1,
+    2,
+    -1
+  ],
+  "cutoffs": [
+    40,
+    100
+  ],
+  "mu": 0.01,
+  "widths": [
+    0.004,
+    0.007,
+    0.01,
+    0.04
+  ],
+  "piter": 10,
+  "observable": "ordered complex source/sink matrix",
+  "audit": {
+    "configuration": 640,
+    "slices": 33,
+    "modes": 3300,
+    "maximum_relative_residual": 7.733833506830034e-12,
+    "saved_eigenvalue_order_checked": true
+  },
+  "checks": {
+    "rows": 17952,
+    "gaussian_rows": 16896,
+    "flat_controls": 1056,
+    "max_flat_complex_difference": 0.0,
+    "checked_mode_pair_sums": 3264,
+    "normalized_equal_time_gram_checks": 32,
+    "minimum_relative_gram_pivot": 0.0009734381977963835
+  },
+  "job_id": "6225734",
+  "attempt": "job_6225734_p7cm5_8g",
+  "build_sha256": "a5b486ab620d0f235666951d439ac42d0dc41b202bedfe1a4d8f3270361771ab",
+  "eigenvalue_sha256": "b3799a530d3c4664ce72601bc5e4e7964a3fcb79939ab10e0ff6858f2cd42291",
+  "input_and_log_sha256": {
+    "scan.out": "eb70a0ab4e6fbfa97d6af141a7a446d93b2bba489e303107d5a98c576a398b60",
+    "scan.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "eigenvalues.txt": "599cce48bc8d19f05a13dcc40b66e5d1201b7c92503e1fdd794de774fe6c0bf9",
+    "inputs.json": "d441524097327f1ecb4635eb7fa702e1f00ff34bd4020618daeb95951d3d8ef3",
+    "audit.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "audit.out": "972f8215835ca68a3b8516e56940e90c44fb9bef3c6137349f1204ddfc5a0b24"
+  },
+  "csv_sha256": "a8a232f4cff1e54e374ab58c0e2b1975d397e9dbd40a61075a00c14dfae697d0"
+}

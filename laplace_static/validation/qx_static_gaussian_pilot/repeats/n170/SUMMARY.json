@@ -1,0 +1,94 @@
+{
+  "configuration": 170,
+  "reference_job": 5961383,
+  "source_t_over_a": 90,
+  "tau_over_a": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32
+  ],
+  "radii_over_a": [
+    4,
+    12,
+    24,
+    32
+  ],
+  "axes": [
+    0,
+    1,
+    2,
+    -1
+  ],
+  "cutoffs": [
+    40,
+    100
+  ],
+  "mu": 0.01,
+  "widths": [
+    0.004,
+    0.007,
+    0.01,
+    0.04
+  ],
+  "piter": 10,
+  "observable": "ordered complex source/sink matrix",
+  "audit": {
+    "configuration": 170,
+    "slices": 33,
+    "modes": 3300,
+    "maximum_relative_residual": 8.234365078600125e-12,
+    "saved_eigenvalue_order_checked": true
+  },
+  "checks": {
+    "rows": 17952,
+    "gaussian_rows": 16896,
+    "flat_controls": 1056,
+    "max_flat_complex_difference": 0.0,
+    "checked_mode_pair_sums": 3264,
+    "normalized_equal_time_gram_checks": 32,
+    "minimum_relative_gram_pivot": 0.001124952955418368
+  },
+  "job_id": "6227121",
+  "attempt": "job_6227121_j0np8u9o",
+  "build_sha256": "a5b486ab620d0f235666951d439ac42d0dc41b202bedfe1a4d8f3270361771ab",
+  "eigenvalue_sha256": "f826bb2670a1a330497be19cc2849ad16837f59e46d5939f60f058ad5a76e0dc",
+  "input_and_log_sha256": {
+    "scan.out": "2e4485cf06f378c31743152289bdd0d9ff7ff96dfa55b178154fe0cea94f1929",
+    "scan.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "eigenvalues.txt": "9bce39d153ca28622610c3f2d562f2e81a7a326b2cddcf7cbddb85707702205e",
+    "inputs.json": "60f00a99657f4ed3004c95187ede17cc04ec27fa2582777016653266811d1036",
+    "audit.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "audit.out": "6b361f5f019ba56b576adac161fa41fb1eb20e806899c31ccae9a17a20fb928d"
+  },
+  "csv_sha256": "76030842a66787e18d25630beb7339bfdc893caca028bd8a60af978658c51a66"
+}
