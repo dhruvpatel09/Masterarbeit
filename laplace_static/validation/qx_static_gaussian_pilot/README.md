@@ -49,3 +49,29 @@ Once all three are present, `python3 "$p/compare.py"` also compares single-width
 adjacent positive real diagonal entries starting at times 8 through 31. Its endpoint percentages use
 each diagonal's own equal-time value. Single-configuration signs and metric spectra guide comparisons
 of bases. Energy estimates and fit windows require ensemble correlators and uncertainties.
+
+## Reproduce the Task J projection diagnostics
+
+Run from the repository root with Python 3.10 or newer and NumPy. Both
+commands read the three checked pilot correlator tables already in this
+directory (n650) and under `repeats/` (n170 and n640). They need no Slurm job.
+
+```bash
+p=laplace_static/validation/qx_static_gaussian_pilot
+out=$(mktemp -d)
+OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/qx_gaussian_gevp.py" \
+    --output "$out/qx_gaussian_gevp.csv"
+OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/qx_gaussian_svd.py" \
+    --output "$out/qx_gaussian_svd.csv"
+printf 'Pilot tables written to %s\n' "$out"
+```
+
+The GEVP script compares the full basis and the two single-width omissions,
+on the pooled sample and on each held-out configuration. It writes 8,832
+rows. The SVD script compares the full basis, omission of width 0.010, and
+rank-three SVD at separations 24 and 32 with 100 retained modes. It writes
+2,208 rows and uses common usable adjacent ratios when printing energy
+shifts. Both fix the projection vector at training separation 8 and vary
+the GEVP reference among 0, 2, 4 and 6. These are three-configuration
+diagnostics. The full-cohort comparison lives in
+[`qx_static_gaussian_ensemble`](../qx_static_gaussian_ensemble/).
