@@ -60,29 +60,42 @@ def log_ratios(series):
     return energies
 
 
-def principal(matrix, ref):
-    """Return the largest principal correlator and gap at each separation."""
-    leading = np.full(len(matrix), np.nan)
-    gap = np.full(len(matrix), np.nan)
+def whitened_gevp(matrix, ref):
+    """Whiten the full basis using the same reference metric at every separation."""
     diag = np.diag(matrix[0]).real
     if np.any(diag <= 0):
-        return leading, gap, np.nan, "nonpositive_equal_time_diagonal"
+        return None, np.nan, "nonpositive_equal_time_diagonal"
     scale = np.sqrt(diag)
     norm = hermitian(matrix / np.outer(scale,scale))
     eigenvalues, vectors = np.linalg.eigh(norm[ref])
     if eigenvalues[0] <= 0:
-        return leading, gap, np.nan, "indefinite_reference_metric"
+        return None, np.nan, "indefinite_reference_metric"
     condition = eigenvalues[-1]/eigenvalues[0]
     if eigenvalues[0] <= METRIC_FLOOR*eigenvalues[-1]:
-        return leading, gap, condition, "near_singular_reference_metric"
+        return None, condition, "near_singular_reference_metric"
     whiten = vectors/np.sqrt(eigenvalues)
-    spectrum = np.linalg.eigvalsh(hermitian(whiten.conj().T @ norm[ref+1:] @ whiten))
+    later = hermitian(whiten.conj().T @ norm[ref+1:] @ whiten)
+    return later, condition, "ok"
+
+
+def leading_principal(later, ref):
+    spectrum = np.linalg.eigvalsh(later)
+    leading = np.full(ref+1+len(later), np.nan)
+    gap = np.full_like(leading, np.nan)
     leading[ref+1:] = spectrum[:,-1]
     gap[ref+1:] = (spectrum[:,-1]-spectrum[:,-2])/np.maximum(np.abs(spectrum[:,-1]), np.finfo(float).tiny)
-    # The metric defines the exact principal value at the reference. Its levels
-    # are degenerate there, so leave the relative gap at the reference undefined.
+    # At the reference the principal values are one, and degenerate.
     leading[ref] = 1.
-    return leading, gap, condition, "ok"
+    return leading, gap
+
+
+def principal(matrix, ref):
+    """Return the largest principal correlator and gap at each separation."""
+    later, condition, status = whitened_gevp(matrix, ref)
+    if later is None:
+        return np.full(len(matrix), np.nan), np.full(len(matrix), np.nan), condition, status
+    leading, gap = leading_principal(later, ref)
+    return leading, gap, condition, status
 
 
 def mean_and_replicas(samples):

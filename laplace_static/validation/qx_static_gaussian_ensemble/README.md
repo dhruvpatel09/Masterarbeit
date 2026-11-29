@@ -60,3 +60,46 @@ Check autocorrelation before quoting a precision estimate. Use temporal
 support, plateau stability and fit quality to choose windows, then compare
 with the qX reference at the same radii. The diagnostics do not select a
 potential fit.
+
+## Fixed-vector comparison
+
+Run this analysis after collecting the same 71 configurations. Use the saved
+full-cohort CSV to verify the time-dependent baseline.
+
+```bash
+OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 "$py" -B "$p/projection_comparison.py" \
+    --baseline "$p/results/effective_energy_full71/effective_energies.csv" \
+    --output "$p/results/fixed_projection_ref2_train8"
+```
+
+At each radius, solve the full-basis GEVP with reference separation 2 and
+take the leading vector at separation 8. Project every separation using that
+vector, then form adjacent log ratios of the projected correlator. Re-estimate
+the vector on each leave-one-configuration-out mean. This propagates the
+uncertainty in the fitted vector and pairs the two estimates on the same
+omitted configurations. All times in this comparison are in lattice units.
+
+`effective_energy_comparison.csv` reports the paired difference, its jackknife
+error, the leading relative gap and the squared overlap between the fixed and
+time-dependent vectors in the reference metric. `window_comparison.csv`
+contains correlated constant fits on [8,15], [9,16], [10,17] and [8,31].
+Window bounds refer to starting times of adjacent ratios. Each method uses
+its own unregularized jackknife covariance to set the GLS weights. The
+difference error uses paired fit replicas with those weights held fixed.
+An unfit window carries a status and its count of usable ratios.
+
+Use `results/` for checked per-configuration measurements and intermediate
+outputs. Store selected full-cohort tables and their summaries under
+`published/` for review and Git history. Keep the measurement receipts
+alongside the per-configuration inputs on SuperMUC. `SUMMARY.json` records the
+cohort and analysis parameters and fingerprints the ordered axis-average
+matrix array (little-endian complex128 in configuration, radius, time,
+sink, source order) and the baseline CSV.
+
+On a machine with Matplotlib, generate the early-window overlay and the
+paired-difference plot from the comparison tables.
+
+```bash
+python3 -B "$p/plot_projection_comparison.py" "$p/results/fixed_projection_ref2_train8" \
+    --output qx_fixed_projection_comparison.pdf
+```
