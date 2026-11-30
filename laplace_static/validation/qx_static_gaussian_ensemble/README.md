@@ -103,3 +103,36 @@ paired-difference plot from the comparison tables.
 python3 -B "$p/plot_projection_comparison.py" "$p/results/fixed_projection_ref2_train8" \
     --output qx_fixed_projection_comparison.pdf
 ```
+
+## Joint radial covariance of the full-cohort plateau
+
+Use Python with NumPy and SciPy. The input is the full Gaussian group's
+`jackknife_replicates.csv` from `effective_energy.py`. The point estimates and
+the window-fit checks come from the published full-cohort tables.
+
+```bash
+p=laplace_static/validation/qx_static_gaussian_ensemble
+OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/radial_covariance.py" \
+    --jackknife "$p/results/effective_energy_full71/jackknife_replicates.csv" \
+    --output "$p/results/radial_plateau_replay"
+```
+
+The program verifies pointwise errors and reproduces the time-dependent
+window fits for all 12 radii. For each window it fits the constant at each
+radius using the temporal jackknife covariance. The GLS weights stay fixed
+when applied to each replica. Matching the omitted configuration labels
+across radii gives the joint jackknife covariance of the fitted energies.
+
+The published `radial_plateau_ref2` directory contains the estimates for
+[8,15], [9,16] and [10,17], and the covariance and matched radial jackknife
+replicas for the primary [8,15] window. Covariance and replica column names
+give the integer radii in lattice units. The summary records the source
+inputs, fit settings and checksums.
+
+An optional `--reference PATH` takes three columns (radius, energy and
+standard error) and compares matched radii at each window, with a fixed or a
+free common additive offset. The fixed-reference test conditions on the
+reference central values. The diagonal-reference sensitivity adds the given
+pointwise reference variances and assumes zero reference inter-radius and
+cross-estimator covariance. Those are two diagnostic assumptions. A joint
+test needs the covariance of the actual differences.
