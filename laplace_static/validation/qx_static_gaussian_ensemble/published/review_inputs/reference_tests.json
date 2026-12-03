@@ -1,0 +1,84 @@
+{
+  "radii": [
+    2,
+    4,
+    8,
+    12,
+    16,
+    20,
+    23,
+    24,
+    25,
+    28,
+    32
+  ],
+  "tests_by_ratio_start_window": {
+    "8-15": {
+      "conditional_exact_reference": {
+        "offset": 0.0005803972114961801,
+        "offset_se": 0.0004202214391048942,
+        "chi2_zero_offset": 32.93353046578936,
+        "dof_zero_offset": 11,
+        "p_zero_offset": 0.0005393699265713489,
+        "chi2_free_offset": 31.025900117446724,
+        "dof_free_offset": 10,
+        "p_free_offset": 0.0005809745544329987
+      },
+      "independent_diagonal_reference_sensitivity": {
+        "offset": 0.0005882481923342657,
+        "offset_se": 0.0004430700398847157,
+        "chi2_zero_offset": 15.972105946667309,
+        "dof_zero_offset": 11,
+        "p_zero_offset": 0.14216960058472017,
+        "chi2_free_offset": 14.209413944721955,
+        "dof_free_offset": 10,
+        "p_free_offset": 0.1636521073308304
+      }
+    },
+    "9-16": {
+      "conditional_exact_reference": {
+        "offset": -4.6862541620644486e-05,
+        "offset_se": 0.0004715319054334057,
+        "chi2_zero_offset": 41.235702010166335,
+        "dof_zero_offset": 11,
+        "p_zero_offset": 2.195010958295928e-05,
+        "chi2_free_offset": 41.22582490880784,
+        "dof_free_offset": 10,
+        "p_free_offset": 1.029124656433454e-05
+      },
+      "independent_diagonal_reference_sensitivity": {
+        "offset": 0.00018221241111676537,
+        "offset_se": 0.0004884818662431142,
+        "chi2_zero_offset": 20.982272911764138,
+        "dof_zero_offset": 11,
+        "p_zero_offset": 0.033555178417089965,
+        "chi2_free_offset": 20.84313066314523,
+        "dof_free_offset": 10,
+        "p_free_offset": 0.022214374940604915
+      }
+    },
+    "10-17": {
+      "conditional_exact_reference": {
+        "offset": -0.0003257677526268446,
+        "offset_se": 0.0004870691547129108,
+        "chi2_zero_offset": 30.044353018337713,
+        "dof_zero_offset": 11,
+        "p_zero_offset": 0.0015593800461358481,
+        "chi2_free_offset": 29.59701590697446,
+        "dof_free_offset": 10,
+        "p_free_offset": 0.0009967356177453598
+      },
+      "independent_diagonal_reference_sensitivity": {
+        "offset": -0.0002177262268807303,
+        "offset_se": 0.0005125150584288661,
+        "chi2_zero_offset": 21.536503184348746,
+        "dof_zero_offset": 11,
+        "p_zero_offset": 0.02822015856286646,
+        "chi2_free_offset": 21.356031848617516,
+        "dof_free_offset": 10,
+        "p_free_offset": 0.018743269773220377
+      }
+    }
+  },
+  "reference_sha256": "c0f13aa9a1ed8aadc82baaf29d26f30dadbd262ce909d4a4f8087b0681c5ee99"
+}

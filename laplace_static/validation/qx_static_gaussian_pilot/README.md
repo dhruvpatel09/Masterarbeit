@@ -75,3 +75,6 @@ shifts. Both fix the projection vector at training separation 8 and vary
 the GEVP reference among 0, 2, 4 and 6. These are three-configuration
 diagnostics. The full-cohort comparison lives in
 [`qx_static_gaussian_ensemble`](../qx_static_gaussian_ensemble/).
+
+The [Task J figure index](figures/task_j/README.md) preserves selected
+pilot and hard-cutoff review figures with their original PDF provenance.

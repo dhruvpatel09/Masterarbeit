@@ -136,3 +136,44 @@ reference central values. The diagonal-reference sensitivity adds the given
 pointwise reference variances and assumes zero reference inter-radius and
 cross-estimator covariance. Those are two diagnostic assumptions. A joint
 test needs the covariance of the actual differences.
+
+## Published review figures
+
+The figures in [`published/figures`](published/figures/) have both PNG and
+SVG exports. The full-cohort plots use the tables in `published/`.
+
+| Figure | Contents | Inputs under `published/` |
+|---|---|---|
+| [Early effective energies](published/figures/effective_energy_early.png) and [full measured time range](published/figures/effective_energy_full.png) | Time-dependent GEVP at all 12 radii and the candidate [8,15] fit | `effective_energy_full71/`, `radial_plateau_ref2/` |
+| [Gaussian versus flat](published/figures/gaussian_vs_flat.png) | Matched pointwise comparison and missing flat ratios at radii 23–25 | Same point and fit tables |
+| [Window and reference-time sensitivity](published/figures/window_reference_sensitivity.png) | Four ratio windows at GEVP references 0, 2, 4 and 6 | `review_inputs/plateau_window_fits.csv`, qX reference table |
+| [Fixed-vector overlay](published/figures/fixed_projection_overlay.png) and [paired shifts](published/figures/fixed_projection_paired_shifts.png) | Fixed-vector and time-dependent estimators on the same replicas | `fixed_projection_ref2_train8/` |
+| [Radial reference overlay](published/figures/radial_reference_overlay.png) and [radial correlation](published/figures/radial_correlation.png) | Candidate potential, residuals, covariance and free-offset sensitivity tests | `radial_plateau_ref2/`, `review_inputs/reference_tests.json`, qX reference table for the overlay |
+
+Regenerate the figures from the repository root with NumPy and Matplotlib:
+
+```bash
+p=laplace_static/validation/qx_static_gaussian_ensemble
+out=$(mktemp -d)
+python3 -B "$p/plot_review_figures.py" --output-dir "$out"
+```
+
+To regenerate the two reference overlays, add `--reference /path/to/potential_qX.dat`.
+The reference table is a separately supplied input. The plotter checks it
+against the SHA-256 recorded by `radial_covariance.py`. The reference tests
+are sensitivity calculations with two explicit covariance assumptions.
+
+The included window table is the 48-row subset plotted in the review. To
+regenerate the full scan with NumPy and SciPy, use the effective-energy
+output directory that contains both `effective_energies.csv` and
+`jackknife_replicates.csv`:
+
+```bash
+OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/scan_plateau_windows.py" \
+    --input "$p/results/effective_energy_full71" --output "$out/window_scan.csv" \
+    --radii 1 2 4 8 12 16 20 23 24 25 28 32
+```
+
+The plotter also accepts the full scan via `--window-scan`. Bounds refer to
+the starting time of each adjacent-ratio effective energy. Each figure
+change should accompany any changed plot inputs or generation commands.
