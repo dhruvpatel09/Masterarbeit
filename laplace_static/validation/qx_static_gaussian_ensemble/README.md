@@ -177,3 +177,29 @@ OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/scan_plateau_windows.py"
 The plotter also accepts the full scan via `--window-scan`. Bounds refer to
 the starting time of each adjacent-ratio effective energy. Each figure
 change should accompany any changed plot inputs or generation commands.
+
+### Paired qX reference comparison
+
+The reference is evaluated on the same 71 configurations as the Gaussian
+GEVP. The reference MAT rows are assumed to follow the order of completed
+measurements in the reference log. The paired covariance comes from the
+delete-one differences. A covariance with the cross terms set to zero and
+leave-one-radius-out fits are included as sensitivity checks.
+
+In the NumPy, SciPy and Matplotlib analysis environment, run this from the
+repository root:
+
+```bash
+p=laplace_static/validation/qx_static_gaussian_ensemble
+python3 -B "$p/matched_reference.py" \
+    --jackknife "$p/results/effective_energy_full71/jackknife_replicates.csv" \
+    --reference-dir /path/to/qx-reference \
+    --output "$p/published/matched_reference_ref2"
+```
+
+The reference directory contains `potential_qX.dat`, `HYP2/pav_all.mat`,
+and `log/qX_p2.ms10.log`. The output includes comparison, shape-fit and
+covariance tables, a provenance summary, and PNG and SVG exports. The
+801-configuration reference values are included for context and all shape
+fits use the 71-configuration matched subset. Commit the generated summary,
+tables and figures with the code used to produce them.
