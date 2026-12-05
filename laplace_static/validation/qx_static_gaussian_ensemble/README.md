@@ -203,3 +203,51 @@ covariance tables, a provenance summary, and PNG and SVG exports. The
 801-configuration reference values are included for context and all shape
 fits use the 71-configuration matched subset. Commit the generated summary,
 tables and figures with the code used to produce them.
+
+### Task L ground-state plateaus and profiles
+
+Task L fixes the GEVP reference separation to 2. The provisional bounds in
+`task_l_windows.csv` are inclusive starting times of adjacent ratios. Use
+the Task K [8,15] fit as a control and decide whether to adopt the new windows
+after reviewing the endpoint shifts, projection comparison and blocking.
+Use the Gaussian diagnostics to choose windows before comparing to qX.
+
+From the repository root, with the verified Task K energy and jackknife CSVs
+and a Python environment containing NumPy, SciPy and Matplotlib:
+
+```bash
+p=laplace_static/validation/qx_static_gaussian_ensemble
+OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/plateau_selection.py" \
+    --input "$p/results/effective_energy_full71" --output "$p/results/task_l_plateaus"
+```
+
+The output gives the selected estimates, paired changes from [8,15],
+correlated endpoint variations, aligned jackknife replicas and radial
+covariances of the estimates and their changes.
+
+Use the same checkout on SuperMUC with the 71 checked configuration
+directories. The vector analysis needs NumPy and uses Matplotlib only if
+`--plot` is supplied. It can run as post-processing without Slurm.
+
+```bash
+p=laplace_static/validation/qx_static_gaussian_ensemble
+python3 -B "$p/campaign.py" status
+OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/ground_state_vectors.py" \
+    --training 8 --output "$p/results/task_l_vectors_ref2_train8"
+```
+
+The vector scan checks the input matrix hash and reproduces the previous
+central overlaps at training separation 8. Vectors are normalized in each
+sample's reference metric. The full-cohort anchor's largest coefficient
+is real and positive. Replicas are phase-aligned to the full-cohort vector
+at each separation. The coefficient table uses the original basis order
+g004, g007, g010 and g040. In the projected correlator the source uses the
+coefficients and the sink uses their complex conjugates. The anchor table
+has a row for the full cohort (omitted ID 0) and each delete-one replicate.
+The fixed-vector check recomputes the vector on every replica.
+
+The blocking check reruns the time-dependent GEVP on equal groups of 1, 2,
+5 and 7 stored configurations. These fits share the n100–n790 cohort and
+the full-71 fit weights. The seven-configuration check has ten blocks and
+is a sensitivity diagnostic. It gives no correction to the full-71 errors
+until the blocking results have been reviewed.

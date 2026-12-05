@@ -60,22 +60,28 @@ def log_ratios(series):
     return energies
 
 
-def whitened_gevp(matrix, ref):
-    """Whiten the full basis using the same reference metric at every separation."""
+def gevp_basis(matrix, ref):
+    """Return the whitened matrices and the map into the original basis."""
     diag = np.diag(matrix[0]).real
     if np.any(diag <= 0):
-        return None, np.nan, "nonpositive_equal_time_diagonal"
+        return None, None, np.nan, "nonpositive_equal_time_diagonal"
     scale = np.sqrt(diag)
     norm = hermitian(matrix / np.outer(scale,scale))
     eigenvalues, vectors = np.linalg.eigh(norm[ref])
     if eigenvalues[0] <= 0:
-        return None, np.nan, "indefinite_reference_metric"
+        return None, None, np.nan, "indefinite_reference_metric"
     condition = eigenvalues[-1]/eigenvalues[0]
     if eigenvalues[0] <= METRIC_FLOOR*eigenvalues[-1]:
-        return None, condition, "near_singular_reference_metric"
+        return None, None, condition, "near_singular_reference_metric"
     whiten = vectors/np.sqrt(eigenvalues)
     later = hermitian(whiten.conj().T @ norm[ref+1:] @ whiten)
-    return later, condition, "ok"
+    return later, whiten / scale[:, None], condition, "ok"
+
+
+def whitened_gevp(matrix, ref):
+    """Whiten the full basis using the same reference metric at every separation."""
+    later, _, condition, status = gevp_basis(matrix, ref)
+    return later, condition, status
 
 
 def leading_principal(later, ref):

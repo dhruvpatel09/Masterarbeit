@@ -166,8 +166,13 @@ def main():
     sub.add_parser("run")
     for name in ("preflight", "status"):
         cmd = sub.add_parser(name)
-        cmd.add_argument("configs",type=int,nargs="*",choices=CONFIGS)
+        cmd.add_argument("configs", type=int, nargs="*", metavar="CONFIG")
     args = parser.parse_args()
+    if args.action in ("preflight", "status"):
+        invalid = [cfg for cfg in args.configs if cfg not in CONFIGS]
+        if invalid:
+            parser.error("expected configuration IDs 100 through 800 in steps of 10: " +
+                         ", ".join(map(str, invalid)))
     if args.action == "run":
         run()
     elif args.action == "preflight":
