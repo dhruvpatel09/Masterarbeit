@@ -254,6 +254,10 @@ until the blocking results have been reviewed.
 
 ### Dense radial potential and force
 
+From the repository root, use `python3 -B prepare_qx_dense_campaign.py` to
+generate the dense campaign files or verify the existing copy against the
+Gaussian ensemble templates.
+
 The dense campaign measures all integer spatial separations from 1 to 32 on
 configurations n100 through n800. The ground-state GEVP reference separation
 is 2. A window [first,last] includes both endpoints as starting separations

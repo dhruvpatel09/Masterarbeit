@@ -50,7 +50,7 @@ adjacent positive real diagonal entries starting at times 8 through 31. Its endp
 each diagonal's own equal-time value. Single-configuration signs and metric spectra guide comparisons
 of bases. Energy estimates and fit windows require ensemble correlators and uncertainties.
 
-## Reproduce the Task J projection diagnostics
+## Reproduce the Gaussian projection diagnostics
 
 Run from the repository root with Python 3.10 or newer and NumPy. Both
 commands read the three checked pilot correlator tables already in this
@@ -76,5 +76,5 @@ the GEVP reference among 0, 2, 4 and 6. These are three-configuration
 diagnostics. The full-cohort comparison lives in
 [`qx_static_gaussian_ensemble`](../qx_static_gaussian_ensemble/).
 
-The [Task J figure index](figures/task_j/README.md) preserves selected
+The [pilot figure index](figures/pilot_review/README.md) preserves selected
 pilot and hard-cutoff review figures with their original PDF provenance.

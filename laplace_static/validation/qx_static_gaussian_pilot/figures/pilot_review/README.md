@@ -1,6 +1,6 @@
-# Task J pilot figures
+# Gaussian pilot figures
 
-These are archival exports of the single-page plots in the Task J review.
+These are archival exports of the single-page plots in the Gaussian pilot review.
 The source PDF member names and SHA-256 checksums are recorded in
 [`source_pdfs.sha256`](source_pdfs.sha256). The figures predate the 71-configuration
 full Gaussian analysis.
@@ -19,12 +19,13 @@ SVD headings use observable labels. The source-interval export uses the
 crop box of the original diagram. The remaining plot data and scales are
 preserved.
 
-Use Python with PyMuPDF to regenerate the exports from the Task J review
-archive:
+Use Python with PyMuPDF and the original source archive to regenerate the
+exports. The exporter locates the indexed PDF paths under a common archive
+prefix and checks each PDF against its recorded SHA-256.
 
 ```bash
 p=laplace_static/validation/qx_static_gaussian_pilot
-python3 -B "$p/export_task_j_figures.py" /path/to/qx_task_j_review.zip \
+python3 -B "$p/export_pilot_figures.py" /path/to/pilot_review.zip \
     --output-dir /path/to/figure-output
 ```
 

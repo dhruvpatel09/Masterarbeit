@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Export selected single-page Task J figures from the original review archive."""
+"""Export selected Gaussian pilot figures from the original review archive."""
 import argparse
+from collections import Counter
 import hashlib
 from pathlib import Path
 from zipfile import ZipFile
@@ -8,7 +9,7 @@ from zipfile import ZipFile
 import fitz
 
 
-INDEX = Path(__file__).resolve().parent / "figures/task_j/source_pdfs.sha256"
+INDEX = Path(__file__).resolve().parent / "figures/pilot_review/source_pdfs.sha256"
 EXPORTS = {
     "1.3": ("hard_cutoff_reference_long_window", "Hard-cutoff potential estimates, [8,31]"),
     "1.5": ("hard_cutoff_reference_short_windows", "Hard-cutoff window comparison"),
@@ -17,6 +18,18 @@ EXPORTS = {
     "2.4": ("gaussian_equal_time_conditioning", None),
     "4.4": ("rank3_svd_comparison", "Rank-three SVD and single-width omission"),
 }
+
+
+def source_prefix(archive, paths):
+    """Locate one complete set of indexed PDFs under a common archive prefix."""
+    members = Counter(archive.namelist())
+    first = paths[0]
+    prefixes = [name[:-len(first)] for name in members
+                if name == first or name.endswith("/" + first)]
+    matches = [prefix for prefix in prefixes if all(members[prefix + path] == 1 for path in paths)]
+    if len(matches) != 1:
+        raise ValueError("Expected one complete set of indexed source PDFs in the archive")
+    return matches[0]
 
 
 def edit_caption(page, member, title):
@@ -39,12 +52,13 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
+    entries = [line.split("  ", 1) for line in INDEX.read_text().splitlines()]
     with ZipFile(args.archive) as archive:
-        for entry in INDEX.read_text().splitlines():
-            digest, path = entry.split("  ", 1)
+        prefix = source_prefix(archive, [path for _, path in entries])
+        for digest, path in entries:
             member = Path(path).name[:3]
             stem, title = EXPORTS[member]
-            raw = archive.read("qx_task_j_review/" + path)
+            raw = archive.read(prefix + path)
             if hashlib.sha256(raw).hexdigest() != digest:
                 raise ValueError(f"Source PDF checksum differs for {path}")
             with fitz.open(stream=raw, filetype="pdf") as document:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the isolated Task L4 dense-radius campaign from the Task L ensemble."""
+"""Prepare the dense-radius qX campaign from the Gaussian ensemble templates."""
 from pathlib import Path
 import tempfile
 
