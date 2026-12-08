@@ -338,3 +338,27 @@ estimator, window and block definitions, attempted cases and statuses,
 and the commands used to regenerate each retained table or figure.
 Keep raw matrices and disposable intermediates in the ignored result
 directories.
+
+#### Effective-energy and GEVP figures
+
+The figures under `published/dense_radial_ref2/plateau_figures/` show the
+[8,15] plateau fit at every distance on the 3–20 and 3–31 ratio-start
+ranges. The endpoint plots show the early-start sweep at fixed last
+start 15 and the late-end sweep at fixed first start 8. The full window
+table includes other combinations of these endpoints for all distances.
+
+The GEVP comparison uses matched delete-one replicas at each ratio start
+to compare reference separations 0, 4 and 6 and the flat projection with
+the ground-state GEVP at reference separation 2. The CSV retains all
+radii and records the input status of each pair. The diagnostic figure
+also shows the leading relative eigenvalue gaps and the reference metric
+condition numbers.
+
+```bash
+p=laplace_static/validation/qx_static_gaussian_ensemble
+dense=laplace_static/validation/qx_static_gaussian_dense
+OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/dense_plateau_figures.py" \
+  --input "$dense/results/effective_energy_full71" \
+  --scan "$p/published/dense_radial_ref2/window_scan.csv" \
+  --output "$p/results/qx_dense_radial/plateau_figures"
+```
