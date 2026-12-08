@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import tempfile
 
-WINDOW_TABLE = Path(__file__).with_name("task_l_windows.csv")
+WINDOW_TABLE = Path(__file__).with_name("candidate_plateau_windows.csv")
 BASELINE = (8, 15)
 REFERENCE = 2
 
@@ -50,7 +50,7 @@ def draw_stability(path, rows, radii, windows):
     axes.flat[0].legend(fontsize=8, frameon=False)
     fig.supxlabel("Change in the chosen endpoint (lattice units)")
     fig.supylabel(r"$10^3$ × energy shift from the selected window")
-    fig.suptitle("Task L ground-state plateau stability\n"
+    fig.suptitle("Ground-state plateau stability\n"
                  "Paired jackknife errors · open symbols indicate approximate p < 0.05")
     fig.savefig(path)
     plt.close(fig)
@@ -75,7 +75,7 @@ def main():
     baseline, jackknife = (args.input / n for n in ("effective_energies.csv", "jackknife_replicates.csv"))
     for path, key in ((baseline, "baseline_sha256"), (jackknife, "jackknife_sha256")):
         if hashlib.sha256(path.read_bytes()).hexdigest() != provenance[key]:
-            raise ValueError(f"{path} differs from the recorded Task L input")
+            raise ValueError(f"{path} differs from the recorded 12-distance input")
     windows = read_windows(args.windows, radii)
     starts = tuple(range(3, 32))
     central, replicas = load_energies(baseline, jackknife, radii, configs, starts, REFERENCE)

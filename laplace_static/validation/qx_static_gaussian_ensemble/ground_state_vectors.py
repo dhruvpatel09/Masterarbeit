@@ -140,7 +140,7 @@ def main():
     matrices, _ = load_cohort()
     digest = hashlib.sha256(np.ascontiguousarray(matrices, dtype="<c16")).hexdigest()
     if digest != control["matrix_sha256"]:
-        raise ValueError("Campaign matrices differ from the recorded Task K full-cohort input")
+        raise ValueError("Campaign matrices differ from the recorded 12-distance full-cohort input")
     expected = {}
     if args.training == control["training_separation"]:
         with (PUBLISHED / "effective_energy_comparison.csv").open(newline="") as stream:

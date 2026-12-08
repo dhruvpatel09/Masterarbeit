@@ -204,21 +204,21 @@ covariance tables, a provenance summary, and PNG and SVG exports. The
 fits use the 71-configuration matched subset. Commit the generated summary,
 tables and figures with the code used to produce them.
 
-### Task L ground-state plateaus and profiles
+### Ground-state plateau windows and profiles
 
-Task L fixes the GEVP reference separation to 2. The provisional bounds in
-`task_l_windows.csv` are inclusive starting times of adjacent ratios. Use
-the Task K [8,15] fit as a control and decide whether to adopt the new windows
+The GEVP reference separation is fixed to 2. The provisional bounds in
+`candidate_plateau_windows.csv` are inclusive starting times of adjacent ratios. Use
+the common [8,15] fit as a control and decide whether to adopt the new windows
 after reviewing the endpoint shifts, projection comparison and blocking.
 Use the Gaussian diagnostics to choose windows before comparing to qX.
 
-From the repository root, with the verified Task K energy and jackknife CSVs
+From the repository root, with the verified original 12-distance energy and jackknife CSVs
 and a Python environment containing NumPy, SciPy and Matplotlib:
 
 ```bash
 p=laplace_static/validation/qx_static_gaussian_ensemble
 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/plateau_selection.py" \
-    --input "$p/results/effective_energy_full71" --output "$p/results/task_l_plateaus"
+    --input "$p/results/effective_energy_full71" --output "$p/results/plateau_window_review"
 ```
 
 The output gives the selected estimates, paired changes from [8,15],
@@ -233,7 +233,7 @@ directories. The vector analysis needs NumPy and uses Matplotlib only if
 p=laplace_static/validation/qx_static_gaussian_ensemble
 python3 -B "$p/campaign.py" status
 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/ground_state_vectors.py" \
-    --training 8 --output "$p/results/task_l_vectors_ref2_train8"
+    --training 8 --output "$p/results/ground_state_vectors_ref2_train8"
 ```
 
 The vector scan checks the input matrix hash and reproduces the previous
@@ -251,3 +251,90 @@ The blocking check reruns the time-dependent GEVP on equal groups of 1, 2,
 the full-71 fit weights. The seven-configuration check has ten blocks and
 is a sensitivity diagnostic. It gives no correction to the full-71 errors
 until the blocking results have been reviewed.
+
+### Dense radial potential and force
+
+The dense campaign measures all integer spatial separations from 1 to 32 on
+configurations n100 through n800. The ground-state GEVP reference separation
+is 2. A window [first,last] includes both endpoints as starting separations
+of adjacent-time effective-energy ratios.
+
+The two-dimensional endpoint scan attempts all 351 windows starting at 3
+or later and ending at 31 or earlier, with at least four ratios. This gives
+11,232 attempted fits across the 32 distances. Keep the status rows for
+invalid ratios and unsuccessful fits alongside the successful fits. Use the
+endpoint shifts and uncertainty to assess early and late windows. In
+this scan all 11,232 fits returned a numerical estimate. For [3,15],
+the largest absolute potential shift from [8,15] is 9.12e-3 at r/a=28.
+For [8,31], it is 1.85e-2 at r/a=29, and the window includes an
+effective-energy point with relative standard error about 40 at r/a=31.
+
+With the dense effective energies and saved matrices available, run from
+the repository root in a NumPy and SciPy environment:
+
+```bash
+p=laplace_static/validation/qx_static_gaussian_ensemble
+dense=laplace_static/validation/qx_static_gaussian_dense
+work="$p/results/qx_dense_radial"
+mkdir -p "$work"
+
+OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/dense_plateau_scan.py" \
+  --input "$dense/results/effective_energy_full71" --output "$work/window_scan.csv" \
+  --plot "$work/window_scan.pdf"
+
+OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/dense_plateau_blocking.py" \
+  --extra-window 3 15 --extra-window 5 18 --extra-window 7 19 \
+  --extra-window 12 19 --extra-window 8 20 --output "$work/input"
+```
+
+The discrete force is the adjacent potential difference in lattice units,
+placed at the radial midpoint. The radial covariance and window changes
+use aligned jackknife replicas. The reference is compared at the 31
+shared distances from 2 to 32 using matched configurations. The band
+comparison uses five secant slopes between the edges 2, 8, 14, 20, 26 and
+32 on the common n100–n790 cohort, deleting identical blocks on the two
+sides. The block sizes are 1, 2, 5 and 7. The covariance from ten blocks
+at size 7 is used for uncertainty sensitivity.
+
+With the verified reference archive and Matplotlib available, run:
+
+```bash
+OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/dense_radial_analysis.py" \
+  --input "$work/input" --reference-dir /path/to/qx-reference \
+  --output "$work/matched_ref2_record"
+```
+
+The full endpoint scan, its input hashes and a four-distance view are
+recorded as `window_scan.csv`, `window_scan.json` and `window_scan.pdf`.
+The potential and force tables, their covariance archive, pointwise
+reference comparison, shape diagnostics, blocked band comparison, plots
+and provenance are recorded under `published/dense_radial_ref2/`. The
+force figure shows the reporting baseline and the main window alternatives.
+The CSV tables retain every window in the blocking run. The potential
+shape test after a fitted additive offset and the adjacent-force shape
+test encode the same contrast. The Gaussian-approximation probabilities
+are diagnostics for the covariance estimated from this cohort.
+
+We use [8,15] as the reporting baseline and [7,15] as the earlier-start
+cross-check. On the common cohort the largest band difference for either
+window lies at 20–26, about 0.52e-3 for [8,15] and 0.65e-3 for [7,15].
+Each of the five band differences for both windows is within 1.7 paired
+standard errors at all four block sizes. The fine-distance shape
+diagnostic and the band averages probe different radial scales.
+
+Additional windows used to test early starts and late endpoints are
+listed below. The last column is the largest absolute shift of a
+discrete force value from [8,15] over the 31 midpoints on the full cohort.
+
+| Window | Midpoint r/a | Largest absolute force shift |
+| --- | ---: | ---: |
+| [3,15] | 23.5 | 6.37e-4 |
+| [5,18] | 23.5 | 6.02e-4 |
+| [12,19] | 28.5 | 1.22e-3 |
+| [8,20] | 25.5 | 1.35e-3 |
+
+Keep exploratory comparisons reproducible by recording the input cohort,
+estimator, window and block definitions, attempted cases and statuses,
+and the commands used to regenerate each retained table or figure.
+Keep raw matrices and disposable intermediates in the ignored result
+directories.
