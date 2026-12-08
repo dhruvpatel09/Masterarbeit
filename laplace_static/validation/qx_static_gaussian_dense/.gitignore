@@ -1,0 +1,5 @@
+/build_ensemble/
+/runs/
+/results/
+/slurm_*.out
+/slurm_*.err
