@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "job_id": "6509868",
+  "configuration": 650,
+  "r_over_a": 4,
+  "t0": 90,
+  "tau": 8,
+  "time_midpoint": 94,
+  "Nv": 100,
+  "piter": 10,
+  "training": 8,
+  "reference": 2,
+  "anchor_sha256": "d9e8334b6539bf3053c2ed181573532f663fae1faebfae243d37735bb8e0dd11",
+  "training_matrix_sha256": "7cb94e848e949826bbbb80da1b1e579f5df845680a4965e074986e2282b3b97a",
+  "dense_matrix_csv_sha256": "9812d3a553481c6a166b6c6d6a3b1095edc46f9d9427ae5c0d7f606d07a162b0",
+  "eigenvalue_table_sha256": "fd00013d148b0220708f2668433a43cf75727b29bcf286c2d7daaea99703037c",
+  "build_manifest_sha256": "af9df4b08b519d4fb080e1cf480230bc01de2a5ea067f41e76bc669af46641c9",
+  "log_sha256": "acc53d46e89b2f619f3ec050d9a693a9edb80b5b954693e642de71b236ca3d33",
+  "attempt": "job_6509868_d0t54kr_"
+}
