@@ -33,3 +33,33 @@ Run from the repository root on SuperMUC.
 Successful results appear in results/n650/SUMMARY.json and
 results/n650/midpoint_primaries.csv. The three axis blocks and the
 axis average each contain 81 rows.
+
+## Repeat across configurations
+
+The array uses the same geometry and frozen ground-state vector as the
+n650 validation. The dense configuration index is (configuration - 100)/10.
+Each task validates its saved eigenvalue table and dense Gaussian matrix
+against that configuration's measurement receipt. The new n650 result is
+also compared with every row of the published n650 pilot.
+
+Run from the repository root on SuperMUC.
+
+    p=laplace_static/validation/qx_midpoint_clover
+    python3 -B "$p/ensemble.py" preflight 170 640 650 &&
+    bash "$p/build.sh" --ensemble &&
+    sbatch --array=7,54,55%2 "$p/submit_ensemble.sh"
+
+The ensemble binary is built in build_ensemble/ and its results are
+stored in results/ensemble/nCONFIG/. The published single-run record is
+kept as the reference. The single-run build manifests refer to the source
+revision used for the validation. To check the three receipts and produce a
+diagnostic profile after all three pass, run the following commands.
+
+    python3 -B "$p/ensemble.py" status 170 640 650 &&
+    python3 -B "$p/connected_profiles.py" 170 640 650 \
+      --output "$p/results/connected_check_3configs"
+
+The connected profiles use ratios of configuration means and paired
+delete-one errors with the same frozen vector in every sample. A
+three-configuration result checks the pipeline. A physical profile
+requires an ensemble and uncertainty checks for autocorrelation.

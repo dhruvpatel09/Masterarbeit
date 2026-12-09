@@ -26,7 +26,7 @@ RESULT = HERE / "results" / f"n{CFG}"
 SOURCES = 64**3
 
 
-def generate(directory):
+def generate(directory, ensemble=False):
     pilot.generate(directory)
     scan = directory / "scan.c"
     text = pilot.replace_once(scan.read_text(), '#include "fixed_measurement.h"',
@@ -37,6 +37,12 @@ def generate(directory):
                               "    prepare_midpoint(&original);\n"
                               '    fail(qcd_initGaugeField(&transport,&geo),"transport allocation");\n'
                               "    solver_parameters par={0};")
+    if ensemble:
+        text = pilot.replace_once(
+            text, f'cfg!={CFG} || ', '')
+        text = pilot.replace_once(
+            text, f'expected n{CFG}, piter {pilot.PITER}, eigenvalues, and coefficients',
+            f'expected piter {pilot.PITER}, eigenvalues, and coefficients')
     scan.write_text(text)
 
     source = (FIXED / "fixed_measurement.h").read_text()
@@ -78,17 +84,17 @@ def control_input(coeff_sha, receipt):
     return values, pilot.study.digest(CONTROL / "SUMMARY.json"), pilot.study.digest(path)
 
 
-def read_comparison(text, matrix, coeffs, control):
+def read_comparison(text, matrix, coeffs, control=None, cfg=CFG):
     loop = {}
-    for row in pilot.compare(text, matrix, coeffs):
+    for row in pilot.compare(text, matrix, coeffs, cfg):
         axis = row["axis"]
         value = complex(row["measured_re"], row["measured_im"])
-        if abs(value - control[axis]) > row["tolerance"]:
+        if control is not None and abs(value - control[axis]) > row["tolerance"]:
             raise ValueError(f"Midpoint run changed the fixed denominator on axis {axis}")
         loop[axis] = value
 
     background, = pilot.legacy.rows(text, "MIDPOINT_DENSITY")
-    if (int(background["cfg"]), int(background["t"]), int(background["Nsite"])) != (CFG, MIDPOINT, SOURCES):
+    if (int(background["cfg"]), int(background["t"]), int(background["Nsite"])) != (cfg, MIDPOINT, SOURCES):
         raise ValueError("Wrong midpoint clover slice")
     identity = float(background["identity_max"])
     means = {field: float(background[field]) for field in ("E2", "B2")}
@@ -98,7 +104,7 @@ def read_comparison(text, matrix, coeffs, control):
     wanted = {(axis, du, dv) for axis in range(3) for du, dv in OFFSETS}
     for row in pilot.legacy.rows(text, "MIDPOINT_PROBE"):
         key = tuple(int(row[k]) for k in ("axis", "du", "dv"))
-        if ((int(row["cfg"]), int(row["t"]), int(row["Nsrc"])) != (CFG, MIDPOINT, SOURCES)
+        if ((int(row["cfg"]), int(row["t"]), int(row["Nsrc"])) != (cfg, MIDPOINT, SOURCES)
                 or key not in wanted or key in probes):
             raise ValueError("Incorrect or duplicate midpoint probe")
         values = {field: float(row[field]) for field in FIELDS}
@@ -180,12 +186,14 @@ def run():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action")
-    actions.add_parser("generate").add_argument("directory", type=Path)
+    generator = actions.add_parser("generate")
+    generator.add_argument("directory", type=Path)
+    generator.add_argument("--ensemble", action="store_true")
     actions.add_parser("preflight")
     actions.add_parser("run")
     args = parser.parse_args()
     if args.action == "generate":
-        generate(args.directory)
+        generate(args.directory, args.ensemble)
     elif args.action == "preflight":
         preflight()
         print(f"READY n{CFG}, midpoint t/a={MIDPOINT}, 9 by 9 transverse offsets, validated loop")

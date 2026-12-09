@@ -3,8 +3,19 @@ set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
 cd "$root"
-if [[ -d "$here/build" ]]; then
-    (cd "$here/build" && sha256sum --quiet -c manifest.sha256)
+build_dir="$here/build"
+generate_args=()
+case "$#" in
+    0) ;;
+    1)
+        [[ "$1" == --ensemble ]] || { echo "Usage: $0 [--ensemble]" >&2; exit 2; }
+        build_dir="$here/build_ensemble"
+        generate_args=(--ensemble)
+        ;;
+    *) echo "Usage: $0 [--ensemble]" >&2; exit 2 ;;
+esac
+if [[ -d "$build_dir" ]]; then
+    (cd "$build_dir" && sha256sum --quiet -c manifest.sha256)
     echo 'Verified existing midpoint-clover build.'
     exit 0
 fi
@@ -12,7 +23,7 @@ fi
 source env/supermuc.sh
 stage="$(mktemp -d "$here/.build.XXXXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
-python3 -B "$here/measure.py" generate "$stage"
+python3 -B "$here/measure.py" generate "$stage" "${generate_args[@]}"
 
 reader="$root/dist/disteigvecshdf5/c"
 solver="$root/solver/build_supermuc_qx_p1x4x4x4"
@@ -41,5 +52,5 @@ fi
      "$fixed"/{pilot.py,fixed_kernel.h,fixed_measurement.h} "$clover/clover_trace.h" \
      "$reader/src/DistEigvecsHdf5Reader.c" "$solver/libsolver.a" "$root/qcd/lib/libqcd.a" \
      "$projection/su3_window.h" > manifest.sha256)
-mv -T -- "$stage" "$here/build"
-echo 'Built the n650 midpoint-clover scanner.'
+mv -T -- "$stage" "$build_dir"
+printf 'Built the midpoint-clover scanner in %s.\n' "$build_dir"

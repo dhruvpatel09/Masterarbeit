@@ -92,10 +92,10 @@ def anchors():
     return found, study.digest(path), summary
 
 
-def geometry(row):
+def geometry(row, cfg=CFG):
     axis = int(row["axis"])
     if ((int(row["cfg"]), int(row["t0"]), int(row["tau"]), int(row["R"]), int(row["Nv"]))
-            != (CFG, T0, TAU, RADIUS, NV) or axis not in AXES
+            != (cfg, T0, TAU, RADIUS, NV) or axis not in AXES
             or int(row["Nsrc"]) != 64**3 * (3 if axis == -1 else 1)):
         raise ValueError("Wrong loop geometry or source count")
     value = complex(float(row["re"]), float(row["im"]))
@@ -104,11 +104,11 @@ def geometry(row):
     return axis, value
 
 
-def matrix_rows(rows):
+def matrix_rows(rows, cfg=CFG):
     pairs = {(src, sink) for src in PROFILES for sink in PROFILES} | {("flat", "flat")}
     result = {}
     for row in rows:
-        axis, value = geometry(row)
+        axis, value = geometry(row, cfg)
         pair = row["src"], row["sink"]
         key = (axis, *pair)
         if pair not in pairs or key in result or int(row["t1"]) != T0 + TAU:
@@ -119,10 +119,10 @@ def matrix_rows(rows):
     return result
 
 
-def archived_matrix():
-    with ARCHIVED.open(newline="") as stream:
-        return matrix_rows(row for row in csv.DictReader(stream)
-                           if int(row["tau"]) == TAU and int(row["R"]) == RADIUS)
+def archived_matrix(cfg=CFG, path=ARCHIVED):
+    with path.open(newline="") as stream:
+        return matrix_rows((row for row in csv.DictReader(stream)
+                           if int(row["tau"]) == TAU and int(row["R"]) == RADIUS), cfg)
 
 
 def projection(matrix, axis, coefficients):
@@ -147,9 +147,9 @@ def inputs():
     return physical_inputs, eigenvalues, coeffs, coeff_sha, training, receipt, archived_matrix()
 
 
-def compare(text, matrix, coefficients):
+def compare(text, matrix, coefficients, cfg=CFG):
     markers = legacy.rows(text, "PROFILE_END")
-    if markers != [dict(cfg=str(CFG), piter=str(PITER), records="68", status="PASS")]:
+    if markers != [dict(cfg=str(cfg), piter=str(PITER), records="68", status="PASS")]:
         raise ValueError("Scanner did not complete the Gaussian control")
     direct = legacy.rows(text, "PROFILE_DIRECT")
     sites = {(int(r["axis"]), int(r["site"])) for r in direct}
@@ -157,7 +157,7 @@ def compare(text, matrix, coefficients):
             or any((int(r["tau"]), int(r["R"]), int(r["entries"])) != (TAU, RADIUS, 17)
                    or not 0 <= float(r["max_error_over_tolerance"]) <= 1 for r in direct)):
         raise ValueError("Incomplete or failed direct perambulator checks")
-    scanned = matrix_rows(legacy.rows(text, "PROFILE"))
+    scanned = matrix_rows(legacy.rows(text, "PROFILE"), cfg)
     for key, old in matrix.items():
         new = scanned[key]
         legacy.near(new.real, old.real)
@@ -165,7 +165,7 @@ def compare(text, matrix, coefficients):
 
     observed = {}
     for row in legacy.rows(text, "FIXED_LOOP"):
-        axis, value = geometry(row)
+        axis, value = geometry(row, cfg)
         if axis in observed:
             raise ValueError("Duplicate optimized loop")
         observed[axis] = value

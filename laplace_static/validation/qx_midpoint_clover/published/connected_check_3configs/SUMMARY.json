@@ -1,0 +1,18 @@
+{
+  "configurations": [
+    170,
+    640,
+    650
+  ],
+  "anchor_sha256": "d9e8334b6539bf3053c2ed181573532f663fae1faebfae243d37735bb8e0dd11",
+  "inputs": {
+    "170": "a4ca789c3ffc18f598bf709298e8307584676c8b725f3ef383c5ef133cbda5b4",
+    "640": "85179d2d1d53d41349bfb47b9bd39014c3a6ff9597c918e952ef66d144f22831",
+    "650": "e9facdd78dc463c7dce4c286b702fb6853047b9647df36ffcb81e2f12427bf44"
+  },
+  "estimator": "mean(Re(L O)) / mean(Re(L)) - mean(O)",
+  "errors": "Paired delete-one configuration jackknife conditional on the frozen vector",
+  "action": "S_TL = E2 + B2; no extra factor of one half",
+  "autocorrelation_correction": false,
+  "rows": 324
+}
