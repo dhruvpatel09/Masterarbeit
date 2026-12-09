@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "configuration": 650,
+  "job_id": "6524738",
+  "attempt": "job_6524738_irhv4q3n",
+  "r_over_a": 4,
+  "t0": 90,
+  "tau": 8,
+  "time_midpoint": 94,
+  "Nv": 100,
+  "piter": 10,
+  "reference": 2,
+  "training": 8,
+  "anchor_sha256": "d9e8334b6539bf3053c2ed181573532f663fae1faebfae243d37735bb8e0dd11",
+  "offset_min": -4,
+  "offset_max": 4,
+  "probe_rows": 324,
+  "clover_means": {
+    "E2": 0.8611379566037467,
+    "B2": 0.8602003940867865
+  },
+  "clover_trace_identity_max": 4.440892098500626e-16,
+  "fixed_summary_sha256": "06fb3bf272de9024b24bf27c185222fa2151e74b7b4c745efb8736f3d88a1ec4",
+  "fixed_comparison_sha256": "e2e1a4a388faa1e9c5b43378e0f33ce89809c8d4acb117ba08a469069aa103e2",
+  "build_manifest_sha256": "8377d2152d0c70a94d1bdeefb595c542e75146d6144ed1f22234627f2ec51801",
+  "log_sha256": "936fb0f890544dc6350989663f15dfad4be59625ba2da123effe545bef14e5dc",
+  "csv_sha256": "e9facdd78dc463c7dce4c286b702fb6853047b9647df36ffcb81e2f12427bf44"
+}
