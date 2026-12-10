@@ -16,4 +16,4 @@ cd "${SLURM_SUBMIT_DIR:?Submit from the Masterarbeit root}"
 source env/supermuc.sh
 module load slurm_setup
 export OMP_NUM_THREADS=1 OMP_DYNAMIC=FALSE MKL_NUM_THREADS=1 MKL_DYNAMIC=FALSE
-python3 -B laplace_static/validation/qx_midpoint_clover/ensemble.py run
+python3 -B laplace_static/validation/qx_midpoint_clover/ensemble.py run "$@"

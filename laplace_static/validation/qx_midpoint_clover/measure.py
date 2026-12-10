@@ -20,6 +20,8 @@ CFG, TAU, RADIUS, NV = pilot.CFG, pilot.TAU, pilot.RADIUS, pilot.NV
 MIDPOINT = pilot.T0 + TAU // 2
 OFFSETS = tuple(product(range(-4, 5), repeat=2))
 FIELDS = ("E2", "LE2_RE", "LE2_IM", "B2", "LB2_RE", "LB2_IM")
+TRACE_FIELDS = ("E2_TRACE", "LE2_TRACE_RE", "LE2_TRACE_IM",
+                "B2_TRACE", "LB2_TRACE_RE", "LB2_TRACE_IM")
 CONTROL = FIXED / "published" / f"n{CFG}"
 BUILD = HERE / "build"
 RESULT = HERE / "results" / f"n{CFG}"
@@ -84,7 +86,7 @@ def control_input(coeff_sha, receipt):
     return values, pilot.study.digest(CONTROL / "SUMMARY.json"), pilot.study.digest(path)
 
 
-def read_comparison(text, matrix, coeffs, control=None, cfg=CFG):
+def read_comparison(text, matrix, coeffs, control=None, cfg=CFG, with_trace=False):
     loop = {}
     for row in pilot.compare(text, matrix, coeffs, cfg):
         axis = row["axis"]
@@ -100,6 +102,13 @@ def read_comparison(text, matrix, coeffs, control=None, cfg=CFG):
     means = {field: float(background[field]) for field in ("E2", "B2")}
     if not 0 <= identity <= 1e-11 or any(not math.isfinite(v) or v <= 0 for v in means.values()):
         raise ValueError("Invalid traceless clover density")
+    fields = FIELDS
+    if with_trace:
+        trace_means = {field: float(background[field]) for field in ("E2_TRACE", "B2_TRACE")}
+        if any(not math.isfinite(v) or v < 0 for v in trace_means.values()):
+            raise ValueError("Invalid clover trace-component density")
+        means.update(trace_means)
+        fields += TRACE_FIELDS
     probes = {}
     wanted = {(axis, du, dv) for axis in range(3) for du, dv in OFFSETS}
     for row in pilot.legacy.rows(text, "MIDPOINT_PROBE"):
@@ -107,7 +116,7 @@ def read_comparison(text, matrix, coeffs, control=None, cfg=CFG):
         if ((int(row["cfg"]), int(row["t"]), int(row["Nsrc"])) != (cfg, MIDPOINT, SOURCES)
                 or key not in wanted or key in probes):
             raise ValueError("Incorrect or duplicate midpoint probe")
-        values = {field: float(row[field]) for field in FIELDS}
+        values = {field: float(row[field]) for field in fields}
         if not all(math.isfinite(value) for value in values.values()):
             raise ValueError("Nonfinite midpoint primary")
         for field, mean in means.items():
@@ -117,7 +126,7 @@ def read_comparison(text, matrix, coeffs, control=None, cfg=CFG):
         raise ValueError("Incomplete transverse-plane coverage")
     for du, dv in OFFSETS:
         probes[-1, du, dv] = {field: math.fsum(probes[a, du, dv][field] for a in range(3))/3
-                              for field in FIELDS}
+                              for field in fields}
     for component in ("real", "imag"):
         pilot.legacy.near(getattr(loop[-1], component),
                           math.fsum(getattr(loop[a], component) for a in range(3))/3)

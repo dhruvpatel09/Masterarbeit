@@ -156,7 +156,8 @@ def plot(path, results):
         ax.set_axisbelow(True)
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
-    fig.savefig(path)
+    fig.savefig(path.with_suffix(".svg"))
+    fig.savefig(path.with_suffix(".png"), dpi=180)
     plt.close(fig)
 
 
@@ -302,7 +303,8 @@ def plot_reference_bands(path, rows, block_sizes):
     axes[0].set_ylabel(r"$10^3 a^2(F_{\mathrm{G}}-F_{\mathrm{ref}})$")
     axes[1].legend(loc="upper left", frameon=False)
     fig.suptitle("Radial-band force differences on 70 matched qX configurations")
-    fig.savefig(path)
+    fig.savefig(path.with_suffix(".svg"))
+    fig.savefig(path.with_suffix(".png"), dpi=180)
     plt.close(fig)
 
 
@@ -354,10 +356,10 @@ def main():
             write_csv(result / "reference_comparison.csv", comparisons)
             write_csv(result / "reference_shape_tests.csv", fits)
             write_csv(result / "reference_band_comparison.csv", bands)
-            plot_reference_bands(result / "reference_band_comparison.pdf", bands, manifest["block_sizes"])
+            plot_reference_bands(result / "reference_band_comparison", bands, manifest["block_sizes"])
         np.savez_compressed(result / "radial_covariance.npz", **matrices)
         (result / "SUMMARY.json").write_text(json.dumps(summary, indent=2) + "\n")
-        plot(result / "potential_and_force.pdf", results)
+        plot(result / "potential_and_force", results)
         result.rename(args.output)
     print(f"Wrote radial potential, force and covariance outputs to {args.output}")
 

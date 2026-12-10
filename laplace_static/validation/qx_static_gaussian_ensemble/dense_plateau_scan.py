@@ -104,7 +104,8 @@ def plot_scan(path, rows):
     fig.suptitle("qX ground-state plateau windows\nGrey cells have no paired estimate")
     fig.colorbar(image, ax=axes.ravel().tolist(), extend="both", shrink=0.8,
                  label="Energy shift from [8,15] / paired jackknife SE")
-    fig.savefig(path)
+    fig.savefig(path.with_suffix(".svg"))
+    fig.savefig(path.with_suffix(".png"), dpi=180)
     plt.close(fig)
 
 
@@ -113,10 +114,11 @@ def main():
     parser.add_argument("--repo", type=Path, default=Path.cwd())
     parser.add_argument("--input", type=Path, required=True, help="Directory containing the two effective-energy CSVs")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--plot", type=Path, help="Optional PDF of four representative distances")
+    parser.add_argument("--plot", type=Path, help="Optional output stem for SVG and PNG plots at four distances")
     args = parser.parse_args()
     summary = args.output.with_suffix(".json")
-    outputs = [args.output, summary] + ([args.plot] if args.plot else [])
+    plots = [args.plot.with_suffix(ext) for ext in (".svg", ".png")] if args.plot else []
+    outputs = [args.output, summary, *plots]
     if len(set(outputs)) != len(outputs) or any(path.exists() for path in outputs):
         parser.error("Choose distinct, new output paths")
     base = args.repo / "laplace_static"

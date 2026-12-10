@@ -63,3 +63,51 @@ The connected profiles use ratios of configuration means and paired
 delete-one errors with the same frozen vector in every sample. A
 three-configuration result checks the pipeline. A physical profile
 requires an ensemble and uncertainty checks for autocorrelation.
+
+## Full-cohort profiles and blocking checks
+
+The 71-configuration result, radial shell averages, paired spatial-axis
+contrasts and blocking checks are in `published/connected_71configs/`.
+The axis-average profile pools the translated primaries before the ratio.
+The radial shell errors come from averaging within each jackknife replica.
+The figures are available as SVG and PNG.
+
+    p=laplace_static/validation/qx_midpoint_clover
+    python3 -B "$p/ensemble.py" status {100..800..10}
+    python3 -B "$p/connected_profiles.py" {100..800..10} \
+      --output "$p/results/connected_71configs"
+    python3 -B "$p/blocked_profiles.py" \
+      --output "$p/results/connected_71configs_checks"
+
+The point estimates and original delete-one errors use n100–n800. The
+blocking comparison uses n100–n790 for every block size so that the same
+70 configurations divide evenly into blocks of 1, 2, 5 and 7. Each
+replica recomputes the ratio and vacuum subtraction from the remaining
+configuration primaries. The block-size scan is a sensitivity check
+conditional on the frozen vector.
+
+## Paired clover trace control
+
+The production runs retained traceless clover primaries. The optional
+trace control also accumulates the trace component
+`T = |Tr(F)|² / 3` and its loop-weighted numerator in each plane. It uses
+the same gauge field, clover construction, fixed loop and offsets.
+The full clover density is the traceless density plus this component.
+The connected trace profile is the paired full-minus-traceless
+difference. Its uncertainty comes from the same delete-one samples.
+
+Run the previously validated three configurations first on SuperMUC.
+
+    p=laplace_static/validation/qx_midpoint_clover
+    python3 -B "$p/ensemble.py" preflight 170 640 650 &&
+    bash "$p/build.sh" --ensemble --with-trace &&
+    sbatch --array=7,54,55%2 "$p/submit_ensemble.sh" --with-trace
+
+Once those runs finish, check the receipts and form the paired control.
+
+    python3 -B "$p/ensemble.py" status 170 640 650 --with-trace &&
+    python3 -B "$p/connected_profiles.py" 170 640 650 --with-trace \
+      --output "$p/results/trace_control_3configs"
+
+This variant uses `build_ensemble_trace/` and `results/ensemble_trace/`.
+The existing traceless receipts remain usable for status and reanalysis.

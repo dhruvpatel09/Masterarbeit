@@ -284,7 +284,7 @@ mkdir -p "$work"
 
 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/dense_plateau_scan.py" \
   --input "$dense/results/effective_energy_full71" --output "$work/window_scan.csv" \
-  --plot "$work/window_scan.pdf"
+  --plot "$work/window_scan"
 
 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/dense_plateau_blocking.py" \
   --extra-window 3 15 --extra-window 5 18 --extra-window 7 19 \
@@ -309,10 +309,11 @@ OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B "$p/dense_radial_analysis.py
 ```
 
 The full endpoint scan, its input hashes and a four-distance view are
-recorded as `window_scan.csv`, `window_scan.json` and `window_scan.pdf`.
+recorded as `window_scan.csv`, `window_scan.json`, `window_scan.svg` and `window_scan.png`.
 The potential and force tables, their covariance archive, pointwise
 reference comparison, shape diagnostics, blocked band comparison, plots
-and provenance are recorded under `published/dense_radial_ref2/`. The
+and provenance are recorded under `published/dense_radial_ref2/`. Each
+plot is available in SVG and PNG. The
 force figure shows the reporting baseline and the main window alternatives.
 The CSV tables retain every window in the blocking run. The potential
 shape test after a fitted additive offset and the adjacent-force shape
@@ -347,7 +348,8 @@ directories.
 
 The figures under `published/dense_radial_ref2/plateau_figures/` show the
 [8,15] plateau fit at every distance on the 3–20 and 3–31 ratio-start
-ranges. The endpoint plots show the early-start sweep at fixed last
+ranges. Each group of eight distances has its own SVG and PNG. The
+endpoint plots show the early-start sweep at fixed last
 start 15 and the late-end sweep at fixed first start 8. The full window
 table includes other combinations of these endpoints for all distances.
 

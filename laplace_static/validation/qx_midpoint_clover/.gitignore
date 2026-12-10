@@ -1,5 +1,6 @@
 /build/
 /build_ensemble/
+/build_ensemble_trace/
 /.build.*/
 /runs/
 /results/

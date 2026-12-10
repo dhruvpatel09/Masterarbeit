@@ -1,7 +1,11 @@
 #include "clover_trace.h"
 
 enum { MIDPOINT_T = MATRIX_T0 + FIXED_TAU/2, HALF_PLANE = 4, PLANE_SIDE = 2*HALF_PLANE + 1 };
-enum { E2, B2, N_DENSITIES };
+enum { E2, B2,
+#ifdef QX_MEASURE_TRACE
+       E2_TRACE, B2_TRACE,
+#endif
+       N_DENSITIES };
 enum { VACUUM, PRODUCT_RE, PRODUCT_IM, N_PRIMARIES };
 static double density[NS*NS*NS][N_DENSITIES];
 typedef double midpoint_sums[PLANE_SIDE][PLANE_SIDE][N_DENSITIES][N_PRIMARIES];
@@ -48,6 +52,9 @@ static void prepare_midpoint(qcd_gaugeField *original)
                     || !isfinite(part.traceless_direct) || part.traceless_direct < 0.) bad = 1;
             local_error = fmax(local_error, identity);
             density[location][plane < 3 ? E2 : B2] += part.traceless_direct;
+#ifdef QX_MEASURE_TRACE
+            density[location][plane < 3 ? E2_TRACE : B2_TRACE] += part.trace_component;
+#endif
         }
     }
     qcd_destroyCloverField(&clover);
@@ -62,8 +69,12 @@ static void prepare_midpoint(qcd_gaugeField *original)
         double mean[N_DENSITIES] = {0.}, correction[N_DENSITIES] = {0.};
         for (int site=0; site<NS*NS*NS; ++site) for (int d=0; d<N_DENSITIES; ++d)
             kahan_add(density[site][d], &mean[d], &correction[d]);
-        printf("MIDPOINT_DENSITY cfg=%d t=%d Nsite=%llu E2=%.17e B2=%.17e identity_max=%.17e\n",
+        printf("MIDPOINT_DENSITY cfg=%d t=%d Nsite=%llu E2=%.17e B2=%.17e identity_max=%.17e",
                cfg, MIDPOINT_T, count, mean[E2]/count, mean[B2]/count, max_error);
+#ifdef QX_MEASURE_TRACE
+        printf(" E2_TRACE=%.17e B2_TRACE=%.17e", mean[E2_TRACE]/count, mean[B2_TRACE]/count);
+#endif
+        putchar('\n');
     }
 }
 
@@ -89,9 +100,17 @@ static void emit_midpoint(int axis, const midpoint_sums local, unsigned long lon
     for (int i=0; i<PLANE_SIDE; ++i) for (int j=0; j<PLANE_SIDE; ++j) {
         double (*value)[N_PRIMARIES] = global[i][j];
         printf("MIDPOINT_PROBE cfg=%d t=%d axis=%d du=%d dv=%d Nsrc=%llu"
-               " E2=%.17e LE2_RE=%.17e LE2_IM=%.17e B2=%.17e LB2_RE=%.17e LB2_IM=%.17e\n",
+               " E2=%.17e LE2_RE=%.17e LE2_IM=%.17e B2=%.17e LB2_RE=%.17e LB2_IM=%.17e",
                cfg, MIDPOINT_T, axis, i-HALF_PLANE, j-HALF_PLANE, count,
                value[E2][VACUUM]/count, value[E2][PRODUCT_RE]/count, value[E2][PRODUCT_IM]/count,
                value[B2][VACUUM]/count, value[B2][PRODUCT_RE]/count, value[B2][PRODUCT_IM]/count);
+#ifdef QX_MEASURE_TRACE
+        printf(" E2_TRACE=%.17e LE2_TRACE_RE=%.17e LE2_TRACE_IM=%.17e"
+               " B2_TRACE=%.17e LB2_TRACE_RE=%.17e LB2_TRACE_IM=%.17e",
+               value[E2_TRACE][VACUUM]/count, value[E2_TRACE][PRODUCT_RE]/count,
+               value[E2_TRACE][PRODUCT_IM]/count, value[B2_TRACE][VACUUM]/count,
+               value[B2_TRACE][PRODUCT_RE]/count, value[B2_TRACE][PRODUCT_IM]/count);
+#endif
+        putchar('\n');
     }
 }
