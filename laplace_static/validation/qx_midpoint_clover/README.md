@@ -111,3 +111,18 @@ Once those runs finish, check the receipts and form the paired control.
 
 This variant uses `build_ensemble_trace/` and `results/ensemble_trace/`.
 The existing traceless receipts remain usable for status and reanalysis.
+
+Once all trace measurements are available, form the full-cohort comparison
+and check the paired correction under the same configuration blocking.
+
+    python3 -B "$p/ensemble.py" status {100..800..10} --with-trace &&
+    python3 -B "$p/connected_profiles.py" {100..800..10} --with-trace \
+      --output "$p/results/trace_control_71configs" &&
+    python3 -B "$p/blocked_profiles.py" --with-trace \
+      --output "$p/results/trace_control_71configs_checks"
+
+The checks reproduce the published traceless profile and verify the
+full and trace-only delete-one estimates against the paired profile CSV.
+They form the full-minus-traceless correction on each replica from the
+trace primaries using the same loop. The CSV and SVG/PNG outputs describe
+the correction and its spatial and blocking uncertainty.
