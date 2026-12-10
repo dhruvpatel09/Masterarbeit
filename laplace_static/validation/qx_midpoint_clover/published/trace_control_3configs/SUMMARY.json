@@ -1,0 +1,19 @@
+{
+  "configurations": [
+    170,
+    640,
+    650
+  ],
+  "anchor_sha256": "d9e8334b6539bf3053c2ed181573532f663fae1faebfae243d37735bb8e0dd11",
+  "inputs": {
+    "170": "c6067acd336e5e0e6e30f34d9aa0925970a208ea4addf18104d5762d1d045d13",
+    "640": "56baad5247f71aac95de93daba04cb7910479e53ed4760b5deaf3d8b27679916",
+    "650": "d62b55f1e5d6e9478d768f68a727ef5467a3ed2d52ea3dc70170607ba5e64f74"
+  },
+  "estimator": "mean(Re(L O)) / mean(Re(L)) - mean(O)",
+  "errors": "Paired delete-one configuration jackknife conditional on the frozen vector",
+  "action": "S_TL = E2 + B2; no extra factor of one half",
+  "autocorrelation_correction": false,
+  "rows": 324,
+  "trace": "Raw = traceless + trace component. The trace result is the paired raw-minus-traceless difference."
+}
